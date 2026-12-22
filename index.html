@@ -167,14 +167,34 @@ function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP
  $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista()};
  $('bEnv').onclick=enviar;lista()}
 function pasoCha(){hdr();nav('doc');var h=tit('Cargar Charla',esc(I.persona.corto));
+ h+='<div class="card"><strong style="font-size:14px">Registro de asistencia (escaneo)</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
  h+='<label class="fl">Fecha de la charla<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
  h+='<label class="fl">Tema<input id="tem" type="text" maxlength="120" value="'+esc(U.tema||'')+'"></label>';
- h+='<div class="card"><strong style="font-size:14px">Registro de asistencia</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
- h+='<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="fil" type="file" accept="image/*,application/pdf" multiple hidden><button id="bEnv" class="big" disabled>Siguiente</button><div id="msg"></div>';
+ h+='<div class="sub">La app lee la fecha y el tema del escaneo. Revísalos antes de cargar. La asistencia se marca en el Inf. Estads.</div>';
+ h+='<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="fil" type="file" accept="image/*,application/pdf" multiple hidden><button id="bEnv" class="big" disabled>Cargar charla</button><div id="msg"></div>';
  $('app').innerHTML=h;
- $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista()};
- $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista()};
- $('bEnv').onclick=chaSig;lista()}
+ $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista();chaLeer()};
+ $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista();chaLeer()};
+ $('bEnv').onclick=chaCargar;lista()}
+function chaLeer(){if(!(U.pdf||U.files.length))return;var tk=(U.leyendo=(U.leyendo||0)+1);
+ $('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Leyendo fecha y tema del escaneo…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){return api('charlaLeer',S.nombre,S.clave,b64)}).then(function(r){if(tk!==U.leyendo)return;$('bEnv').disabled=false;
+  if(!r||r.ok===false){$('msg').innerHTML='<div class="err">No se pudo leer el escaneo. Escribe la fecha y el tema.</div>';return}
+  var ok=[];if(r.fecha&&r.fecha<=U.fecha){$('fec').value=r.fecha;ok.push(r.fecha.split('-').reverse().join('/'))}
+  if(r.tema){$('tem').value=r.tema;ok.push(r.tema)}
+  $('msg').innerHTML=ok.length?'<div class="aviso">Leí: '+esc(ok.join(' · '))+'. Revísalo.</div>':'<div class="err">No pude leer la fecha ni el tema. Escríbelos.</div>'
+ }).catch(function(e){if(tk!==U.leyendo)return;$('bEnv').disabled=false;$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Escribe la fecha y el tema, o intenta con conexión.':esc(e.message))+'</div>'})}
+function chaCargar(){var fec=$('fec').value,tem=$('tem').value.trim();
+ if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha de la charla.</div>';return}
+ if(!tem){$('msg').innerHTML='<div class="err">Escribe el tema de la charla.</div>';return}
+ U.fecha=fec;U.tema=tem;$('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Cargando el escaneo…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){if(!U.cid)U.cid=uid();
+  return api('charlaSubir',S.nombre,S.clave,{id:U.cid,fecha:fec,tema:tem,pdf:b64}).then(function(r){
+   if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';$('bEnv').disabled=false;return}
+   U.cid=null;U.pdf=null;U.files=[];U.tema='';$('app').innerHTML='<div class="card"><div class="ok">Charla cargada: '+esc(r.archivo)+'</div></div><div class="row"><button onclick="vistaInicio()">Listo</button></div>'})
+ }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>';$('bEnv').disabled=false})}
 function chaSig(){var fec=$('fec').value,tem=$('tem').value.trim();
  if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha de la charla.</div>';return}
  if(!tem){$('msg').innerHTML='<div class="err">Escribe el tema de la charla.</div>';return}
