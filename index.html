@@ -75,6 +75,8 @@ h1{font-size:26px}
 <div id="shell"><header class="hd" id="hd"></header><main id="app"></main><nav class="nv" id="nv" style="display:none"></nav></div>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
+<script src="insp.js?v=1"></script>
 <script>
 var $=function(i){return document.getElementById(i)},API=window.CFG.API,S=null,I=null,U=null,L=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -141,7 +143,7 @@ function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
  h+='<div class="row" style="flex-wrap:nowrap">'+[['kpi','KPI',pk],['insp','Inspecciones',pi]].map(function(x){return'<button class="tab'+(TAB===x[0]?' on':'')+'" onclick="vistaKpi(\''+x[0]+'\')">'+x[1]+(x[2]?'<span class="bd2">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div>';
  if(TAB==='kpi'){h+='<div class="row" style="flex-wrap:nowrap">'+[['v','KPI cumplidos','#CDEBD6','#14532D'],['a','KPI en curso','#FFF0BF','#6B4E00'],['r','KPI vencidos','#F8D4D1','#8C1D18']].map(function(x){return'<div class="sm" style="background:'+x[2]+';color:'+x[3]+'"><div class="n">'+cnt[x[0]]+'</div><div>'+x[1]+'</div></div>'}).join('')+'</div>'+rows}
  else if(!I.insp.length)h+='<div class="card">No tienes inspecciones asignadas este mes.</div>';
- else I.insp.forEach(function(x,i){h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(x.n)+'</strong><div class="sub">'+(x.hecho?'Hecha el '+fd(x.fecha):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+pil(x.hecho?'Realizada':'Pendiente',x.hecho?'v':'a')+'</div></div>'+(x.hecho?'':'<button class="ib" title="Realizar" onclick="elegirTipo(\'INP\',\'insp\','+i+')">'+SVR+'</button>')+'</div></div>'});
+ else I.insp.forEach(function(x,i){h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(x.n)+'</strong><div class="sub">'+(x.hecho?'Hecha el '+fd(x.fecha):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+pil(x.hecho?'Realizada':'Pendiente',x.hecho?'v':'a')+'</div></div>'+(x.hecho?'':'<button class="ib" title="Realizar" onclick="inspOpc('+i+')">'+SVR+'</button>')+'</div></div>'});
  $('app').innerHTML=h}
 function vistaDetalle(t){hdr();nav('kpi');var m=I.metas[t]||0,hh=I.hechos[t]||0,ds=((I.docs&&I.docs[t])||[]).slice().sort(function(a,b){return a.f<b.f?-1:1}),n=Math.max(m,hh),nm=t==='INS'?'Inspección de seguridad':t,h=tit(nm+' · '+hh+' de '+m,esc(I.persona.corto)+' · '+esc(I.mes));
  for(var i=0;i<n;i++){var d=ds[i],ok=i<hh;h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+nm+' '+(i+1)+'</strong><div class="sub">'+(ok?(d&&d.f?'Hecha el '+fd(d.f):'Realizada'):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+(ok?pil('Realizada','v'):pil('Pendiente','a'))+'</div></div>'+(ok?(d&&d.u?'<a class="ib" title="Ver formato" target="_blank" rel="noopener" href="'+esc(d.u)+'">'+SVV+'</a>':''):'<button class="ib" title="Realizar" onclick="elegirTipo(\''+t+'\',\'kpi\')">'+SVR+'</button>')+'</div></div>'}
