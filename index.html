@@ -105,11 +105,11 @@ function tit(t,s){return'<div><h1>'+t+'</h1>'+(s?'<div class="sub">'+s+'</div>':
 function hdr(){window.scrollTo(0,0);var h=LOGO?'<img src="'+LOGO+'" alt="Trizcon Sicoin">':'<span class="lg">TRIZCON SICOIN</span>';
  if(S)h+='<button class="pf" aria-label="Perfil" onclick="menuP()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>';
  $('hd').innerHTML=h}
-function menuP(){var m=$('mn');if(m){m.remove();return}var d=document.createElement('div');d.id='mn';d.className='menu';d.innerHTML='<b>'+esc(I?I.persona.corto:S.nombre)+'</b><button class="sec" onclick="menuP();vistaPerfil()">Mi perfil</button><button class="sec" onclick="salir()">Salir</button>';$('hd').appendChild(d)}
+function menuP(){var m=$('mn');if(m){m.remove();return}var d=document.createElement('div');d.id='mn';d.className='menu';d.innerHTML='<b>'+esc(I?I.persona.corto:S.nombre)+'</b><button class="sec" onclick="menuP();vistaPerfil()">Mi perfil</button>'+(I&&I.persona&&I.persona.ssoma?'<button class="sec" onclick="menuP();vistaPersonal()">Personal</button>':'')+'<button class="sec" onclick="salir()">Salir</button>';$('hd').appendChild(d)}
 function nav(a){var n=$('nv');if(!S){n.style.display='none';return}n.style.display='';var it=[['inicio','Inicio','Inicio','vistaInicio()'],['kpi','KPI','KPI e inspecciones','vistaKpi()'],['doc','Documentos','Cargar documentos','vistaSubir()']],ss=I&&I.persona&&I.persona.ssoma;
  function dk(l){return'<button class="dk" disabled>'+l+'</button>'}
  var h=it.map(function(x){return'<button class="'+(x[0]===a?'on':'')+'" onclick="'+x[3]+'"><span class="s">'+x[1]+'</span><span class="l">'+x[2]+'</span></button>'}).join('');
- h+='<button class="dk'+(a==='evid'?' on':'')+'" onclick="vistaEvid()">Evidencias fotográficas</button>'+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+dk('Calendario');
+ h+='<button class="dk'+(a==='evid'?' on':'')+'" onclick="vistaEvid()">Evidencias fotográficas</button>'+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+(ss?'<button class="dk'+(a==='cal'?' on':'')+'" onclick="vistaCal()">Calendario</button>':dk('Calendario'));
  if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='ane'?' on':'')+'" onclick="vistaAnexo()">Actualizar Anexo 5</button>';
  n.innerHTML=h}
 function vistaLogin(){S=null;I=null;hdr();nav();
@@ -130,14 +130,13 @@ function tile(ic,t,onc,bd,dis,sub){return'<button class="tile"'+(dis?' disabled 
 function pintarInicio(off){hdr();nav('inicio');var ss=I.persona.ssoma,h=tit('Inicio',esc(I.persona.corto)+' · cierra el '+cierreTxt());
  if(off)h+='<div class="aviso">Sin conexión: se muestra tu último resumen guardado.</div>';
  h+='<div id="nOut"></div>'+tile('kpi','KPI e inspecciones','vistaKpi()',pend()+npi())+tile('doc','Cargar documentos','vistaSubir()',0);
- if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+tile('cal','Calendario','',0,1,'Próximamente')+tile('rep','Reportes y programación','vistaReportes()',0)+tile('per','Personal','vistaPersonal()',0)+tile('ane','Actualizar Anexo 5','vistaAnexo()',0)}
+ if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+'<div id="tCal" style="display:contents">'+tile('cal','Calendario','vistaCal()',0)+'</div>'+tile('rep','Reportes y programación','vistaReportes()',0)+tile('ane','Actualizar Anexo 5','vistaAnexo()',0)}
  else h+='<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>';
- $('app').innerHTML=h;contarOut()}
+ $('app').innerHTML=h;contarOut();if(ss)calBadge()}
 function pil(t,k){var c={v:['#CDEBD6','#14532D'],a:['#FFF0BF','#6B4E00'],r:['#F8D4D1','#8C1D18']}[k];return'<span class="pl" style="background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'}
 function est(h,m){return h>=m?'v':(I.diasParaCierre<0?'r':'a')}
 function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
- I.metas.INM=I.insp.length;I.hechos.INM=I.insp.filter(function(x){return x.hecho}).length;
- var T=[['OPT','OPT'],['VFL','VFL'],['INS','Insp. SSO'],['INM','Insp. mensual'],['RAC','RAC']],cnt={v:0,a:0,r:0},rows='';
+ var T=[['OPT','OPT'],['VFL','VFL'],['INS','Insp. SSO'],['RAC','RAC']],cnt={v:0,a:0,r:0},rows='';
  T.forEach(function(x){var m=I.metas[x[0]]||0;if(!m)return;var h=I.hechos[x[0]]||0,k=est(h,m);cnt[k]++;var p=Math.max(4,Math.min(100,Math.round(h/m*100))),col={v:'#74BE8E',a:'#EFCB52',r:'#E08B85'}[k],rac=x[0]==='RAC';
   rows+='<div class="card"'+(rac?'':' onclick="vistaDetalle(\''+x[0]+'\')"')+'><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sp"><strong>'+x[1]+'</strong>'+pil(h+' de '+m,k)+'</div><div class="pb"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'+(rac?'':'<span class="chv">&#8250;</span>')+'</div></div>'});
  var pk=pend(),pi=npi(),h=tit('KPI e inspecciones',esc(I.persona.corto)+' · '+esc(I.mes)+' · cierra el '+cierreTxt());
@@ -303,6 +302,18 @@ function vistaEnvios(){hdr();nav('env');$('app').innerHTML='<div class="card">Ca
   $('app').innerHTML=h})}
 function envReint(){$('app').innerHTML='<div class="card">Enviando…</div>';reenviar().then(vistaEnvios)}
 function envReintUno(id){$('app').innerHTML='<div class="card">Enviando…</div>';outAll().then(function(l){var d=l.filter(function(x){return x.id===id})[0];if(!d)return;delete d.estado;delete d.msg;return outPut(d)}).then(function(){return reenviar()}).then(vistaEnvios)}
+function calBadge(){api('calLista',S.nombre,S.clave).then(function(r){var e=$('tCal');if(e&&r&&r.ok&&r.nuevos)e.innerHTML=tile('cal','Calendario','vistaCal()',r.nuevos)}).catch(function(){})}
+function vistaCal(){hdr();nav('cal');$('app').innerHTML=tit('Calendario','')+'<div class="card">Cargando…</div>';
+ api('calLista',S.nombre,S.clave).then(function(r){
+  if(!r||r.ok===false){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';return}
+  var h=tit('Calendario',r.act?'Actualizado '+esc(r.act):''),ids=[];
+  if(!r.items.length)h+='<div class="card">No hay actividades próximas.</div>';
+  r.items.forEach(function(x){if(x.n)ids.push(x.id);
+   h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">'+esc(x.t)+'</strong>'+pil(x.fase,x.dd<=0?'r':(x.dd<=14?'a':'v'))+'</div>'
+   +'<div class="sub">'+esc(x.f)+'</div><div class="sub">'+(x.d===x.e?fd(x.d):fd(x.d)+' al '+fd(x.e))+(x.r?' · '+esc(x.r):'')+(x.n?' · Nuevo':'')+'</div></div>'});
+  $('app').innerHTML=h;
+  if(ids.length)api('calVisto',S.nombre,S.clave,ids).catch(function(){})
+ }).catch(function(e){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+(red(e)?'Sin señal. El calendario necesita conexión.':esc(e.message))+'</div>'})}
 function vistaPersonal(){hdr();nav('per');$('app').innerHTML='<div class="card">Cargando…</div>';
  api('personalListar',S.nombre,S.clave).then(function(r){if(!r.ok){$('app').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}L=r.items;
   var h='<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div><div class="card"><h3>Personal</h3>';
