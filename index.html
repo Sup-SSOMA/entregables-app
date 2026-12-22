@@ -153,9 +153,11 @@ function vistaSubir(){U={tipo:'',insp:'',fecha:'',files:[],pdf:null};pasoTipo()}
 function pasoTipo(){hdr();nav('doc');var pend=I.insp.filter(function(x){return!x.hecho});
  var h=tit('Cargar documentos','')+'<strong>Tipo de documento</strong><div class="row">';
  h+='<button class="chip" onclick="elegirTipo(\'CHA\',\'doc\')">Charla</button>';
+ h+='<button class="chip" onclick="elegirTipo(\'IPE\',\'doc\')">IPERC continuo</button>';
+ if(I&&I.persona&&I.persona.ssoma)h+='<button class="chip" onclick="elegirTipo(\'AN5\',\'doc\')">Anexo 5</button>';
  $('app').innerHTML=h+'</div>'}
 function elegirTipo(t,from,idx){if(!U)U={tipo:'',insp:'',fecha:'',files:[],pdf:null};U.tipo=t;U.from=from||'doc';var hoy=new Date(),z=function(n){return('0'+n).slice(-2)};U.fecha=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());U.files=[];U.pdf=null;
- if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else pasoDoc()}
+ if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else if(t==='IPE'||t==='AN5')pasoGen();else pasoDoc()}
 function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP[U.tipo],esc(I.persona.corto));
  if(U.tipo==='INP')h+='<div class="card"><strong style="font-size:14px">¿Cuál inspección?</strong><select id="insp">'+I.insp.filter(function(x){return!x.hecho}).map(function(x){return'<option'+(x.n===U.insp?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+'</select></div>';
  h+='<label class="fl">Fecha en que se hizo<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
@@ -193,6 +195,36 @@ function chaCargar(){var fec=$('fec').value,tem=$('tem').value.trim();
   return api('charlaSubir',S.nombre,S.clave,{id:U.cid,fecha:fec,tema:tem,pdf:b64}).then(function(r){
    if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';$('bEnv').disabled=false;return}
    U.cid=null;U.pdf=null;U.files=[];U.tema='';$('app').innerHTML='<div class="card"><div class="ok">Charla cargada: '+esc(r.archivo)+'</div></div><div class="row"><button onclick="vistaInicio()">Listo</button></div>'})
+ }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>';$('bEnv').disabled=false})}
+var GEN={IPE:{t:'Cargar IPERC continuo',l:'ipercLeer',s:'ipercSubir',c:'Tarea',b:'Cargar IPERC',d:'IPERC (escaneo)',n:'La app lee la fecha y la tarea del escaneo. Revísalas antes de cargar. Se guarda en 3.2.3 IPERC Continuo, por año, mes y día.',m:'IPERC cargado: '},AN5:{t:'Cargar Anexo 5',s:'anexoSubir',c:'',b:'Cargar Anexo 5',d:'Registro de Anexo 5 (escaneo)',n:'Solo se guarda el PDF en su carpeta. No actualiza el estatus.',m:'Anexo 5 cargado: '}};
+function pasoGen(){var G=GEN[U.tipo];hdr();nav('doc');var h=tit(G.t,esc(I.persona.corto));
+ h+='<div class="card"><strong style="font-size:14px">'+G.d+'</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
+ h+='<label class="fl">Fecha<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
+ if(G.c)h+='<label class="fl">'+G.c+'<input id="tem" type="text" maxlength="80" value=""></label>';
+ h+='<div class="sub">'+G.n+'</div>';
+ h+='<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="fil" type="file" accept="image/*,application/pdf" multiple hidden><button id="bEnv" class="big" disabled>'+G.b+'</button><div id="msg"></div>';
+ $('app').innerHTML=h;
+ $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista();genLeer()};
+ $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista();genLeer()};
+ $('bEnv').onclick=genCargar;lista()}
+function genLeer(){var G=GEN[U.tipo];if(!G.l||!(U.pdf||U.files.length))return;var tk=(U.leyendo=(U.leyendo||0)+1);
+ $('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Leyendo fecha y tarea del escaneo…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){return api(G.l,S.nombre,S.clave,b64)}).then(function(r){if(tk!==U.leyendo)return;$('bEnv').disabled=false;
+  if(!r||r.ok===false){$('msg').innerHTML='<div class="err">No se pudo leer el escaneo. Escribe la fecha y la tarea.</div>';return}
+  var ok=[];if(r.fecha&&r.fecha<=U.fecha){$('fec').value=r.fecha;ok.push(r.fecha.split('-').reverse().join('/'))}
+  if(r.tarea){$('tem').value=r.tarea;ok.push(r.tarea)}
+  $('msg').innerHTML=ok.length?'<div class="aviso">Leí: '+esc(ok.join(' · '))+'. Revísalo.</div>':'<div class="err">No pude leer la fecha ni la tarea. Escríbelas.</div>'
+ }).catch(function(e){if(tk!==U.leyendo)return;$('bEnv').disabled=false;$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Escribe la fecha y la tarea, o intenta con conexión.':esc(e.message))+'</div>'})}
+function genCargar(){var G=GEN[U.tipo],fec=$('fec').value,tem=G.c?$('tem').value.trim():'';
+ if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha.</div>';return}
+ if(G.c&&!tem){$('msg').innerHTML='<div class="err">Escribe la '+G.c.toLowerCase()+'.</div>';return}
+ $('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Cargando el escaneo…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){if(!U.cid)U.cid=uid();
+  return api(G.s,S.nombre,S.clave,{id:U.cid,fecha:fec,tarea:tem,pdf:b64}).then(function(r){
+   if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';$('bEnv').disabled=false;return}
+   U.cid=null;U.pdf=null;U.files=[];$('app').innerHTML='<div class="card"><div class="ok">'+G.m+esc(r.archivo)+'</div></div><div class="row"><button onclick="elegirTipo(\''+U.tipo+'\',\'doc\')">Cargar otro</button><button class="sec" onclick="vistaInicio()">Listo</button></div>'})
  }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>';$('bEnv').disabled=false})}
 function chaSig(){var fec=$('fec').value,tem=$('tem').value.trim();
  if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha de la charla.</div>';return}
@@ -337,6 +369,25 @@ function calPint(ym){
  h+='<div class="sub" style="margin-top:10px">Rojo: menos de 7 días · Amarillo: 1 a 3 semanas · Verde: más de 3 semanas. No incluye boletín SHE, reuniones ni inspecciones.</div>';
  $('app').innerHTML=tit('Calendario','')+h;
  calCarga(pm);calCarga(nm)}
+var FP=null;
+function firmaProc(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onerror=function(){rej(new Error('No se pudo leer la imagen.'))};
+ im.onload=function(){var k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+  var d=x.getImageData(0,0,w,h),p=d.data,tr=false,i;for(i=3;i<p.length;i+=4)if(p[i]<250){tr=true;break}
+  if(!tr){for(i=0;i<p.length;i+=4){var L=.299*p[i]+.587*p[i+1]+.114*p[i+2];if(L>=225)p[i+3]=0;else if(L>170)p[i+3]=Math.round((225-L)/55*255)}x.putImageData(d,0,0)}
+  var x0=w,y0=h,x1=0,y1=0,xx,yy;for(yy=0;yy<h;yy++)for(xx=0;xx<w;xx++){if(p[(yy*w+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
+  if(x1<=x0||y1<=y0){rej(new Error('No encontré la firma en la imagen.'));return}
+  var m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
+  var o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').putImageData(x.getImageData(x0,y0,o.width,o.height),0,0);
+  res({url:o.toDataURL('image/png'),tr:tr})};im.src=u})}
+function vistaPerfil(){hdr();nav('perfil');FP=null;
+ var h=tit('Mi perfil',esc(I.persona.corto))+'<div class="card"><strong style="font-size:14px">Mi firma</strong><div id="fImg" class="sub">Cargando…</div><input id="fF" type="file" accept="image/*" hidden><button class="sec" onclick="$(\'fF\').click()">Subir o cambiar firma</button><div id="fM"></div><div class="sub">Si tu firma ya es un PNG con fondo transparente, se usa tal cual. Si es una foto, la app le quita el fondo. Solo se acepta foto o archivo, no se firma con el dedo.</div></div><div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
+ $('app').innerHTML=h;
+ api('firmaVer',S.nombre,S.clave).then(function(r){var e=$('fImg');if(!e)return;e.innerHTML=r&&r.tiene?'<img src="'+r.img+'" style="max-width:100%;max-height:120px;background:#fff;border:1px solid #d5d9e0;border-radius:8px;padding:6px">':'Aún no has subido tu firma.'}).catch(function(e){var q=$('fImg');if(q)q.innerHTML=red(e)?'Sin señal.':esc(e.message)});
+ $('fF').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('fM').innerHTML='<div class="aviso">Procesando…</div>';
+  firmaProc(f).then(function(r){FP=r;$('fImg').innerHTML='<img src="'+r.url+'" style="max-width:100%;max-height:120px;background:#fff;border:1px solid #d5d9e0;border-radius:8px;padding:6px">';
+   $('fM').innerHTML='<div class="aviso">'+(r.tr?'Tu firma ya tenía fondo transparente.':'Se quitó el fondo automáticamente.')+' Revisa cómo se ve.</div><div class="row"><button id="fG" onclick="firmaGuardar2()">Guardar firma</button></div>'}).catch(function(er){$('fM').innerHTML='<div class="err">'+esc(er.message)+'</div>'})}}
+function firmaGuardar2(){if(!FP)return;var b=$('fG');b.disabled=true;$('fM').innerHTML='<div class="aviso">Guardando…</div>';
+ api('firmaGuardar',S.nombre,S.clave,FP.url.split(',')[1]).then(function(r){if(!r||r.ok===false){$('fM').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo guardar.')+'</div>';return}FP=null;$('fM').innerHTML='<div class="ok">Firma guardada.</div>'}).catch(function(e){$('fM').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta con conexión.':esc(e.message))+'</div>'})}
 function vistaPersonal(){hdr();nav('per');$('app').innerHTML='<div class="card">Cargando…</div>';
  api('personalListar',S.nombre,S.clave).then(function(r){if(!r.ok){$('app').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}L=r.items;
   var h='<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div><div class="card"><h3>Personal</h3>';
