@@ -108,7 +108,7 @@ function nav(a){var n=$('nv');if(!S){n.style.display='none';return}n.style.displ
  function dk(l){return'<button class="dk" disabled>'+l+'</button>'}
  var h=it.map(function(x){return'<button class="'+(x[0]===a?'on':'')+'" onclick="'+x[3]+'"><span class="s">'+x[1]+'</span><span class="l">'+x[2]+'</span></button>'}).join('');
  h+='<button class="dk'+(a==='evid'?' on':'')+'" onclick="vistaEvid()">Evidencias fotográficas</button>'+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+dk('Calendario');
- if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='per'?' on':'')+'" onclick="vistaPersonal()">Personal</button>'+dk('Actualizar Anexo 5');
+ if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='per'?' on':'')+'" onclick="vistaPersonal()">Personal</button>'+'<button class="dk'+(a==='ane'?' on':'')+'" onclick="vistaAnexo()">Actualizar Anexo 5</button>';
  n.innerHTML=h}
 function vistaLogin(){S=null;I=null;hdr();nav();
  $('app').innerHTML=tit('Ingresar','')+'<div class="card"><div class="row"><select id="nom"><option>Cargando…</option></select></div><div class="row"><input id="clave" type="password" inputmode="numeric" placeholder="Clave" autocomplete="current-password"></div><label class="chk"><input id="rec" type="checkbox"> Recordar en este celular</label><div class="row"><button id="bEnt" class="big" style="flex:1">Entrar</button></div><div id="err" class="err"></div></div>';
@@ -128,7 +128,7 @@ function tile(ic,t,onc,bd,dis,sub){return'<button class="tile"'+(dis?' disabled 
 function pintarInicio(off){hdr();nav('inicio');var ss=I.persona.ssoma,h=tit('Inicio',esc(I.persona.corto)+' · cierra el '+cierreTxt());
  if(off)h+='<div class="aviso">Sin conexión: se muestra tu último resumen guardado.</div>';
  h+='<div id="nOut"></div>'+tile('kpi','KPI e inspecciones','vistaKpi()',pend()+npi())+tile('doc','Cargar documentos','vistaSubir()',0);
- if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+tile('cal','Calendario','',0,1,'Próximamente')+tile('rep','Reportes y programación','vistaReportes()',0)+tile('per','Personal','vistaPersonal()',0)+tile('ane','Actualizar Anexo 5','',0,1,'Próximamente')}
+ if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+tile('cal','Calendario','',0,1,'Próximamente')+tile('rep','Reportes y programación','vistaReportes()',0)+tile('per','Personal','vistaPersonal()',0)+tile('ane','Actualizar Anexo 5','vistaAnexo()',0)}
  else h+='<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>';
  $('app').innerHTML=h;contarOut()}
 function pil(t,k){var c={v:['#CDEBD6','#14532D'],a:['#FFF0BF','#6B4E00'],r:['#F8D4D1','#8C1D18']}[k];return'<span class="pl" style="background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'}
@@ -212,6 +212,12 @@ function evSello(file){return new Promise(function(res,rej){var im=new Image(),u
    c.toBlob(function(b){b?res(b):rej(new Error('No se pudo preparar la foto.'))},'image/jpeg',.82)}
   if(LOGO){var lg=new Image();lg.onload=function(){fin(lg)};lg.onerror=function(){fin(null)};lg.src=LOGO}else fin(null)}; im.src=u})}
 function evLeer(){if(!EV)return;if($('evT'))EV.tema=$('evT').value;if($('evF'))EV.fecha=$('evF').value}
+function a5Ult(){try{return JSON.parse(localStorage.getItem('a5')||'null')}catch(e){return null}}
+function vistaAnexo(msg,ok){if(!I||!I.persona.ssoma){vistaInicio();return}hdr();nav('ane');var u=a5Ult(),h=tit('Actualizar Anexo 5','')+'<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
+ h+='<div class="card">'+(u?'<div class="sub">Última lectura: '+esc(u.cuando)+' · '+u.n+' personas</div>':'<div class="sub">Aún no se ha leído el Anexo 5.</div>')+'<div class="row"><button id="a5B" onclick="a5Ir()">Actualizar ahora</button></div><div id="a5M">'+(msg?'<div class="aviso">'+esc(msg)+'</div>':'')+'</div></div>';
+ $('app').innerHTML=h}
+function a5Ir(){var b=$('a5B'),m=$('a5M');b.disabled=true;m.innerHTML='<div class="aviso">Leyendo el Anexo 5. Puede tardar un par de minutos, no cierres esta pantalla.</div>';
+ api('anexo5Actualizar',S.nombre,S.clave).then(function(r){localStorage.setItem('a5',JSON.stringify({n:r.n,cuando:r.cuando}));vistaAnexo('Anexo 5 leído: '+r.n+' personas.')}).catch(function(e){b.disabled=false;m.innerHTML='<div class="aviso">'+esc(red(e)?'Sin conexión. Inténtalo de nuevo.':String(e.message))+'</div>'})}
 function vistaEvid(){if(!I||!I.persona.ssoma){vistaInicio();return}EV={tema:'',fecha:evHoy(),fotos:[]};evPos();pintarEvid()}
 function pintarEvid(msg){hdr();nav('evid');var d=evDestino(),h=tit('Evidencias fotográficas','')+'<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
  h+='<div class="card"><div class="aviso">Solo SSOMA · Contrato 2.MAY.5467 · CP230112A SCI Overland · AAQ</div>';
