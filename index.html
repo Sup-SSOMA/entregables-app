@@ -136,7 +136,8 @@ function pintarInicio(off){hdr();nav('inicio');var ss=I.persona.ssoma,h=tit('Ini
 function pil(t,k){var c={v:['#CDEBD6','#14532D'],a:['#FFF0BF','#6B4E00'],r:['#F8D4D1','#8C1D18']}[k];return'<span class="pl" style="background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'}
 function est(h,m){return h>=m?'v':(I.diasParaCierre<0?'r':'a')}
 function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
- var T=[['OPT','OPT'],['VFL','VFL'],['INS','Inspección de seguridad'],['RAC','RAC']],cnt={v:0,a:0,r:0},rows='';
+ I.metas.INM=I.insp.length;I.hechos.INM=I.insp.filter(function(x){return x.hecho}).length;
+ var T=[['OPT','OPT'],['VFL','VFL'],['INS','Insp. SSO'],['INM','Insp. mensual'],['RAC','RAC']],cnt={v:0,a:0,r:0},rows='';
  T.forEach(function(x){var m=I.metas[x[0]]||0;if(!m)return;var h=I.hechos[x[0]]||0,k=est(h,m);cnt[k]++;var p=Math.max(4,Math.min(100,Math.round(h/m*100))),col={v:'#74BE8E',a:'#EFCB52',r:'#E08B85'}[k],rac=x[0]==='RAC';
   rows+='<div class="card"'+(rac?'':' onclick="vistaDetalle(\''+x[0]+'\')"')+'><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sp"><strong>'+x[1]+'</strong>'+pil(h+' de '+m,k)+'</div><div class="pb"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'+(rac?'':'<span class="chv">&#8250;</span>')+'</div></div>'});
  var pk=pend(),pi=npi(),h=tit('KPI e inspecciones',esc(I.persona.corto)+' · '+esc(I.mes)+' · cierra el '+cierreTxt());
@@ -145,7 +146,7 @@ function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
  else if(!I.insp.length)h+='<div class="card">No tienes inspecciones asignadas este mes.</div>';
  else I.insp.forEach(function(x,i){h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(x.n)+'</strong><div class="sub">'+(x.hecho?'Hecha el '+fd(x.fecha):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+pil(x.hecho?'Realizada':'Pendiente',x.hecho?'v':'a')+'</div></div>'+(x.hecho?'':'<button class="ib" title="Realizar" onclick="inspOpc('+i+')">'+SVR+'</button>')+'</div></div>'});
  $('app').innerHTML=h}
-function vistaDetalle(t){hdr();nav('kpi');var m=I.metas[t]||0,hh=I.hechos[t]||0,ds=((I.docs&&I.docs[t])||[]).slice().sort(function(a,b){return a.f<b.f?-1:1}),n=Math.max(m,hh),nm=t==='INS'?'Inspección de seguridad':t,h=tit(nm+' · '+hh+' de '+m,esc(I.persona.corto)+' · '+esc(I.mes));
+function vistaDetalle(t){if(t==='INM'){vistaKpi('insp');return}hdr();nav('kpi');var m=I.metas[t]||0,hh=I.hechos[t]||0,ds=((I.docs&&I.docs[t])||[]).slice().sort(function(a,b){return a.f<b.f?-1:1}),n=Math.max(m,hh),nm=t==='INS'?'Insp. SSO':t,h=tit(nm+' · '+hh+' de '+m,esc(I.persona.corto)+' · '+esc(I.mes));
  for(var i=0;i<n;i++){var d=ds[i],ok=i<hh;h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+nm+' '+(i+1)+'</strong><div class="sub">'+(ok?(d&&d.f?'Hecha el '+fd(d.f):'Realizada'):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+(ok?pil('Realizada','v'):pil('Pendiente','a'))+'</div></div>'+(ok?(d&&d.u?'<a class="ib" title="Ver formato" target="_blank" rel="noopener" href="'+esc(d.u)+'">'+SVV+'</a>':''):'<button class="ib" title="Realizar" onclick="elegirTipo(\''+t+'\',\'kpi\')">'+SVR+'</button>')+'</div></div>'}
  $('app').innerHTML=h}
 var TIP={CHA:'Charla',OPT:'OPT',VFL:'VFL',INS:'Inspección SSO',INP:'Inspección del programa'};
