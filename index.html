@@ -146,15 +146,14 @@ function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
 function vistaDetalle(t){hdr();nav('kpi');var m=I.metas[t]||0,hh=I.hechos[t]||0,ds=((I.docs&&I.docs[t])||[]).slice().sort(function(a,b){return a.f<b.f?-1:1}),n=Math.max(m,hh),nm=t==='INS'?'Inspección de seguridad':t,h=tit(nm+' · '+hh+' de '+m,esc(I.persona.corto)+' · '+esc(I.mes));
  for(var i=0;i<n;i++){var d=ds[i],ok=i<hh;h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+nm+' '+(i+1)+'</strong><div class="sub">'+(ok?(d&&d.f?'Hecha el '+fd(d.f):'Realizada'):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+(ok?pil('Realizada','v'):pil('Pendiente','a'))+'</div></div>'+(ok?(d&&d.u?'<a class="ib" title="Ver formato" target="_blank" rel="noopener" href="'+esc(d.u)+'">'+SVV+'</a>':''):'<button class="ib" title="Realizar" onclick="elegirTipo(\''+t+'\',\'kpi\')">'+SVR+'</button>')+'</div></div>'}
  $('app').innerHTML=h}
-var TIP={OPT:'OPT',VFL:'VFL',INS:'Inspección SSO',INP:'Inspección del programa'};
+var TIP={CHA:'Charla',OPT:'OPT',VFL:'VFL',INS:'Inspección SSO',INP:'Inspección del programa'};
 function vistaSubir(){U={tipo:'',insp:'',fecha:'',files:[],pdf:null};pasoTipo()}
 function pasoTipo(){hdr();nav('doc');var pend=I.insp.filter(function(x){return!x.hecho});
  var h=tit('Cargar documentos','')+'<strong>Tipo de documento</strong><div class="row">';
- ['OPT','VFL','INS'].forEach(function(t){h+='<button class="chip" onclick="elegirTipo(\''+t+'\',\'doc\')">'+TIP[t]+'</button>'});
- if(pend.length)h+='<button class="chip" onclick="elegirTipo(\'INP\',\'doc\')">'+TIP.INP+'</button>';
+ h+='<button class="chip" onclick="elegirTipo(\'CHA\',\'doc\')">Charla</button>';
  $('app').innerHTML=h+'</div>'}
 function elegirTipo(t,from,idx){if(!U)U={tipo:'',insp:'',fecha:'',files:[],pdf:null};U.tipo=t;U.from=from||'doc';var hoy=new Date(),z=function(n){return('0'+n).slice(-2)};U.fecha=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());U.files=[];U.pdf=null;
- if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}pasoDoc()}
+ if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else pasoDoc()}
 function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP[U.tipo],esc(I.persona.corto));
  if(U.tipo==='INP')h+='<div class="card"><strong style="font-size:14px">¿Cuál inspección?</strong><select id="insp">'+I.insp.filter(function(x){return!x.hecho}).map(function(x){return'<option'+(x.n===U.insp?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+'</select></div>';
  h+='<label class="fl">Fecha en que se hizo<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
@@ -164,6 +163,38 @@ function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP
  $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista()};
  $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista()};
  $('bEnv').onclick=enviar;lista()}
+function pasoCha(){hdr();nav('doc');var h=tit('Cargar Charla',esc(I.persona.corto));
+ h+='<label class="fl">Fecha de la charla<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
+ h+='<label class="fl">Tema<input id="tem" type="text" maxlength="120" value="'+esc(U.tema||'')+'"></label>';
+ h+='<div class="card"><strong style="font-size:14px">Registro de asistencia</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
+ h+='<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="fil" type="file" accept="image/*,application/pdf" multiple hidden><button id="bEnv" class="big" disabled>Siguiente</button><div id="msg"></div>';
+ $('app').innerHTML=h;
+ $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista()};
+ $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista()};
+ $('bEnv').onclick=chaSig;lista()}
+function chaSig(){var fec=$('fec').value,tem=$('tem').value.trim();
+ if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha de la charla.</div>';return}
+ if(!tem){$('msg').innerHTML='<div class="err">Escribe el tema de la charla.</div>';return}
+ U.fecha=fec;U.tema=tem;$('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Cargando el personal…</div>';
+ api('charlaPersonal',S.nombre,S.clave,fec).then(function(r){
+  if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar el personal.')+'</div>';$('bEnv').disabled=false;return}
+  U.lista=r.lista;chaLista()
+ }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Necesitas conexión para marcar la asistencia.':esc(e.message))+'</div>';$('bEnv').disabled=false})}
+function chaLista(){hdr();nav('doc');var h=tit('Asistencia',esc(U.tema));
+ h+='<div class="card">';
+ U.lista.forEach(function(p){h+='<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #e3e6ee"><input type="checkbox" class="ck" value="'+p.n+'" onchange="chaCont()" style="width:22px;height:22px"><span><strong style="font-size:14px">'+esc(p.nombre)+'</strong><br><span class="sub">'+esc(p.dni)+'</span></span></label>'});
+ h+='</div><div class="sub" id="cnt">0 marcados</div><button id="bReg" class="big">Registrar</button><div id="msg"></div>';
+ $('app').innerHTML=h;$('bReg').onclick=chaEnv}
+function chaCont(){var n=document.querySelectorAll('.ck:checked').length;$('cnt').textContent=n+' marcados'}
+function chaEnv(){var as=[].map.call(document.querySelectorAll('.ck:checked'),function(c){return Number(c.value)});
+ if(!as.length){$('msg').innerHTML='<div class="err">Marca al menos una persona.</div>';return}
+ $('bReg').disabled=true;$('msg').innerHTML='<div class="aviso">Registrando, puede tardar un par de minutos…</div>';
+ var p=U.pdf?aB64(U.pdf):(U.files.length?armarPdf(U.files):Promise.resolve(''));
+ p.then(function(b64){if(!U.cid)U.cid=uid();
+  return api('charlaGuardar',S.nombre,S.clave,{id:U.cid,fecha:U.fecha,tema:U.tema,pdf:b64,asist:as}).then(function(r){
+   if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo registrar.')+'</div>';$('bReg').disabled=false;return}
+   U.cid=null;$('app').innerHTML='<div class="card"><div class="ok">Charla registrada: '+as.length+' asistentes.</div></div><div class="row"><button onclick="vistaInicio()">Listo</button></div>'})
+ }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>';$('bReg').disabled=false})}
 function lista(){var h='';
  if(U.pdf)h+='<div class="ph"><span>'+esc(U.pdf.name)+' ('+Math.round(U.pdf.size/1024)+' KB)</span><button class="sec" onclick="U.pdf=null;lista()">✕</button></div>';
  U.files.forEach(function(f,i){h+='<div class="ph"><img src="'+URL.createObjectURL(f)+'"><span>Hoja '+(i+1)+'</span><button class="sec" onclick="mover('+i+',-1)">▲</button><button class="sec" onclick="mover('+i+',1)">▼</button><button class="sec" onclick="U.files.splice('+i+',1);lista()">✕</button></div>'});
