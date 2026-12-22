@@ -15,17 +15,17 @@ function inspOpc(i){var x=I.insp[i],cod=fCodigo(x.n);U={tipo:'INP',insp:x.n,from
 function fClave(){return 'fb_'+(S?S.nombre:'')+'_'+FM.code}
 function fAbrir(cod,nuevo){fCargar().then(function(j){FM=j[cod];var g=null;try{g=JSON.parse(localStorage.getItem('fb_'+(S?S.nombre:'')+'_TZSC-SHE-IN-'+cod)||'null')}catch(e){}
  FM=j[cod];
- if(g&&!nuevo&&g.insp===U.insp){FS=g.fs}else{FS=fNuevo()}
+ if(g&&!nuevo&&g.insp===U.insp){FS=g.fs}else{FS=fNuevo()}fAuto(FS.h);
  FIRMAS={ins:fFirmaGuard()||'',sup:''};fPintar()}).catch(function(e){$('app').innerHTML='<div class="err">No se pudo cargar el formato. '+esc(e.message)+'</div>'})}
 function fNuevo(){var s={h:{},sec:[],res:RESIDENTES[0]};FM.hdr.forEach(function(c){s.h[c.k]=c.t==='date'?fHoy():(c.t==='time'?fHora():'')});
- if(s.h.resp!==undefined)s.h.resp=I.persona.corto;if(s.h.ins!==undefined&&FM.hdr.some(function(c){return c.k==='ins'}))s.h.ins=I.persona.corto;
+ fAuto(s.h);
  FM.sec.forEach(function(sc){var o={};
   if(sc.t==='lista'){o.r=[];o.x=[]}
   if(sc.t==='campos'){o.v={}}
   if(sc.t==='matriz'){o.f=[];for(var i=0;i<Math.min(sc.filas,3);i++)o.f.push(fFila(sc))}
   if(sc.t==='rep'){o.b=[];for(var j=0;j<sc.n;j++)o.b.push(fBloque(sc))}
-  s.sec.push(o)});return s}
-function fFila(sc){return{l:{},c:sc.crit.map(function(){return''}),x:{}}}
+  s.sec.push(o)});fPre(s);return s}
+function fFila(sc){var o={l:{},c:sc.crit.map(function(){return''}),x:{}};if(sc.lab&&sc.lab.some(function(c){return c.k==='por'}))o.l.por=nomCompleto();return o}
 function fBloque(sc){return{f:{},r:sc.items.map(function(){return sc.cols?{}:''}),x:sc.items.map(function(){return''}),fin:''}}
 function fGuardar(){try{localStorage.setItem('fb_'+(S?S.nombre:'')+'_'+FM.code,JSON.stringify({insp:U.insp,fs:FS}))}catch(e){}}
 function fFirmaGuard(){try{return localStorage.getItem('firma_'+S.nombre)||''}catch(e){return''}}
@@ -37,8 +37,8 @@ function fIn(k,l,t,v,fn,o){var h='<label class="fl">'+esc(l);
  return h+'</label>'}
 function fSet(ob,k,v){ob[k]=v;fGuardar()}
 function fPintar(){hdr();nav('kpi');var h=tit(esc(FM.titulo),FM.code+' · Versión '+FM.ver+' · '+FM.fecha)+'<div class="row"><button class="sec" onclick="inspOpc('+U.idx+')">← Volver</button><button class="sec" onclick="if(confirm(\'¿Borrar lo llenado y empezar de nuevo?\'))fAbrir(\''+FM.code.slice(-4)+'\',true)">Empezar de nuevo</button></div>';
- h+='<div class="card"><strong style="font-size:14px">Datos generales</strong>';
- FM.hdr.forEach(function(c,i){h+=fIn(c.k,c.l,c.t,FS.h[c.k],'fSet(FS.h,\''+c.k+'\',this.value)',c.o)});h+='</div>';
+ h+='<div class="card"><strong style="font-size:14px">Datos generales</strong>'+(FS.pre?'<div class="aviso">Datos cargados de tu última inspección ('+FS.pre+'). Revísalos y edita lo que cambió.</div>':'');
+ FM.hdr.forEach(function(c,i){h+=fLk(c.k,fIn(c.k,c.l,c.t,FS.h[c.k],'fSet(FS.h,\''+c.k+'\',this.value)',c.o))});h+='</div>';
  FM.sec.forEach(function(sc,si){h+=fSeccion(sc,si)});
  h+='<div class="card"><strong style="font-size:14px">Firmas</strong>'+fFirmaUI('ins','Firma de '+esc(I.persona.corto)+' (inspector)')+'<label class="fl">Residente'+'<select onchange="FS.res=this.value;fGuardar();fPintar()">'+RESIDENTES.map(function(r){return'<option'+(FS.res===r?' selected':'')+'>'+r+'</option>'}).join('')+'</select></label>'+fFirmaUI('sup','Firma del residente (opcional aquí)')+'</div>';
  h+='<div id="msg"></div><button id="fGen" class="big" onclick="fFinalizar()">Generar PDF y guardar</button>';
@@ -51,12 +51,12 @@ function fSeccion(sc,si){var st=FS.sec[si],h='<div class="card"><strong style="f
   sc.items.forEach(function(it,i){if(it.g&&it.g!==g){g=it.g;h+='<div class="gt">'+esc(g)+'</div>'}
    h+='<div class="fq"><div class="t">'+esc(it.txt)+'</div><div class="row">'+fOpts(sc.opts,st.r[i]||'','fSetL('+si+','+i+',%V)')+'</div>'+((sc.extra||[]).map(function(e){return fIn(e.k,e.l,e.t,(st.x[i]||{})[e.k],'fSetX('+si+','+i+',\''+e.k+'\',this.value)')}).join(''))+'</div>'})}
  else if(sc.t==='matriz'){
-  if(sc.leyenda)h+='<div class="ley">'+sc.leyenda.map(esc).join('<br>')+'</div>';
+  if(sc.leyenda&&!fLeyMap(sc))h+='<div class="ley">'+sc.leyenda.map(esc).join('<br>')+'</div>';
   st.f.forEach(function(f,fi){h+='<div class="card" style="background:#F8FAFB"><div class="sp"><strong style="font-size:13px">N° '+(fi+1)+'</strong>'+(st.f.length>1?'<button class="xb" onclick="fQuitarF('+si+','+fi+')">&times;</button>':'')+'</div>';
-   sc.lab.forEach(function(c){h+=fIn(c.k,c.l,c.t,f.l[c.k],'fSetF('+si+','+fi+',\''+c.k+'\',this.value)',c.o)});
+   sc.lab.forEach(function(c){h+=fLk(c.k,fIn(c.k,c.l,c.t,f.l[c.k],'fSetF('+si+','+fi+',\''+c.k+'\',this.value)',c.o))});
    if(sc.crit.length){h+='<button class="sec" onclick="fTodoF('+si+','+fi+')">Marcar todo '+((sc.crit[0].o||sc.opts)[0])+'</button>';var g='\u0000';
     sc.crit.forEach(function(c,ci){if(c.g&&c.g!==g){g=c.g;h+='<div class="gt">'+esc(g)+'</div>'}
-     h+='<div class="fq"><div class="t">'+(sc.leyenda&&/^\d+$/.test(c.l)?'Punto '+esc(c.l):esc(c.l))+'</div><div class="row">'+fOpts(c.o||sc.opts,f.c[ci],'fSetC('+si+','+fi+','+ci+',%V)')+'</div></div>'})}
+     h+='<div class="fq"><div class="t">'+fCrit(sc,c)+'</div><div class="row">'+fOpts(c.o||sc.opts,f.c[ci],'fSetC('+si+','+fi+','+ci+',%V)')+'</div></div>'})}
    (sc.extra||[]).forEach(function(c){h+=fIn(c.k,c.l,c.t,f.x[c.k],'fSetFX('+si+','+fi+',\''+c.k+'\',this.value)')});h+='</div>'});
   if(st.f.length<sc.max)h+='<button class="sec" onclick="fMasF('+si+')">Agregar fila</button>'}
  else if(sc.t==='rep'){
@@ -111,7 +111,7 @@ function fFalta(){var n=0,det=[];
   if(sc.t==='rep'&&!sc.cols){st.b.forEach(function(b,bi){var f2=b.r.filter(function(v){return!v}).length;if(f2)det.push(sc.nombre+' '+(bi+1)+': faltan '+f2+' respuestas')})}});
  if(!FIRMAS.ins)det.push('Tu firma');return det}
 function fFinalizar(){var det=fFalta();if(det.length){$('msg').innerHTML='<div class="err">Falta completar:<br>'+det.slice(0,8).map(esc).join('<br>')+(det.length>8?'<br>y '+(det.length-8)+' más':'')+'</div>';return}
- try{localStorage.setItem('firma_'+S.nombre,FIRMAS.ins)}catch(e){}
+ try{localStorage.setItem('firma_'+S.nombre,FIRMAS.ins)}catch(e){}fUlt();
  $('fGen').disabled=true;$('msg').innerHTML='<div class="aviso">Armando el PDF…</div>';
  fPdf().then(function(r){var b64=r.b64,fec=FS.h.fecha||fHoy();
   var d={id:uid(),tipo:'INP',fecha:fec,insp:U.insp,pdf:b64};$('msg').innerHTML='<div class="aviso">Enviando…</div>';
@@ -168,10 +168,54 @@ function fPdf(){return new Promise(function(res,rej){try{var J=window.jspdf.jsPD
   if(sc.t==='matriz'&&sc.leyenda)y=d.lastAutoTable.finalY+3});
  if(FM.niv){d.setFontSize(7);d.setTextColor(70,80,90);var tl=d.splitTextToSize(FM.niv,W-2*m);if(y+tl.length*3>H-50){d.addPage();y=m}d.text(tl,m,y+3);y+=tl.length*3+3;d.setTextColor(0)}
  if(y>H-55){d.addPage();y=m}
- var bw=(W-2*m-6)/2,fi=[{k:'ins',l:FM.firm[0]?FM.firm[0].l:'Inspector',n:I.persona.nombre||S.nombre,c:I.persona.cargo||''},{k:'sup',l:FM.firm[1]?FM.firm[1].l:'Supervisor',n:FS.res,c:'Residente'}];
- if(FM.firm.length===1)fi=[{k:'ins',l:'Inspector',n:I.persona.nombre||S.nombre,c:I.persona.cargo||''},{k:'sup',l:FM.firm[0].l,n:FS.res,c:'Residente'}];
+ var bw=(W-2*m-6)/2,fi=[{k:'ins',l:FM.firm[0]?FM.firm[0].l:'Inspector',n:nomCompleto(),c:I.persona.cargo||''},{k:'sup',l:FM.firm[1]?FM.firm[1].l:'Supervisor',n:FS.res,c:'Residente'}];
+ if(FM.firm.length===1)fi=[{k:'ins',l:'Inspector',n:nomCompleto(),c:I.persona.cargo||''},{k:'sup',l:FM.firm[0].l,n:FS.res,c:'Residente'}];
  fi.forEach(function(f,i){var x0=m+i*(bw+6);d.setDrawColor(36,31,92);d.rect(x0,y,bw,42);d.setFont('helvetica','bold');d.setFontSize(8);d.text(f.l.toUpperCase(),x0+bw/2,y+4.5,{align:'center'});
-  if(FIRMAS[f.k]){try{d.addImage(FIRMAS[f.k],'PNG',x0+bw/2-25,y+6,50,22)}catch(e){}}
+  var hu=f.k==='ins'?fHuellaGuard():'';if(FIRMAS[f.k]){try{d.addImage(FIRMAS[f.k],'PNG',hu?x0+6:x0+bw/2-25,y+6,50,22)}catch(e){}}if(hu){try{d.addImage(hu,'PNG',x0+bw-24,y+6,16,20);d.setFont('helvetica','normal');d.setFontSize(6);d.text('Huella',x0+bw-16,y+28,{align:'center'})}catch(e){}}
   d.setFont('helvetica','normal');d.setFontSize(8);d.line(x0+8,y+30,x0+bw-8,y+30);d.text('Nombre: '+f.n,x0+3,y+34);d.text('Cargo: '+f.c,x0+3,y+38);
   var fe=FS.h.fecha||fHoy(),p=fe.split('-');d.text('Fecha: '+p[2]+'/'+p[1]+'/'+p[0],x0+bw-3,y+38,{align:'right'})});
  var b=d.output('blob'),rd=new FileReader();rd.onload=function(){res({blob:b,b64:String(rd.result).split(',')[1]})};rd.onerror=function(){rej(new Error('No se pudo armar el PDF.'))};rd.readAsDataURL(b)}catch(e){rej(e)}})}
+
+/* ---------- datos automáticos, precarga y perfil ---------- */
+var CONTRATO='2.MAY.5467 - Quellaveco',FLOCK=['proy','resp','ins','por'],PRE=['0001','0006','0007','0009','0014','0015','0016'],SKIP=['obs','com','falt','sal','rep','fec','por','o'],NC_DEF={'Cinthia Granda Ramirez':'Cinthia Vanessa Granda Ramirez'};
+function nomCompleto(){var n=(typeof S!=='undefined'&&S)?S.nombre:'';try{var v=localStorage.getItem('nc_'+n);if(v)return v}catch(e){}return NC_DEF[n]||n}
+function fHuellaGuard(){try{return localStorage.getItem('huella_'+S.nombre)||''}catch(e){return''}}
+function fAuto(h){if(!h)return;if(h.proy!==undefined)h.proy=CONTRATO;if(h.resp!==undefined)h.resp=nomCompleto();if(h.ins!==undefined)h.ins=nomCompleto()}
+function fLk(k,t){return FLOCK.indexOf(k)>=0?t.replace('<input ','<input readonly style="background:#EEF1F4;color:#555" '):t}
+function fLeyMap(sc){if(!sc.leyenda||!sc.crit||!sc.crit.length)return null;var m={};sc.leyenda.forEach(function(x){var r=/^(\d+)\.\s*(.+)$/.exec(x);if(r)m[r[1]]=r[2]});return sc.crit.every(function(c){return m[c.l]})?m:null}
+function fCrit(sc,c){var m=fLeyMap(sc);return m?esc(c.l+'. '+m[c.l]):(sc.leyenda&&/^\d+$/.test(c.l)?'Punto '+esc(c.l):esc(c.l))}
+function fCp(o){var r={};Object.keys(o||{}).forEach(function(k){if(SKIP.indexOf(k)<0)r[k]=o[k]});return r}
+function fPre(s){try{var cod=FM.code.slice(-4);if(PRE.indexOf(cod)<0)return;var u=JSON.parse(localStorage.getItem('ult_'+S.nombre+'_'+cod)||'null');if(!u||u.sec.length!==FM.sec.length)return;
+ Object.keys(u.h).forEach(function(k){if(s.h[k]!==undefined&&['fecha','hora','proy','resp','ins','plan'].indexOf(k)<0)s.h[k]=u.h[k]});
+ FM.sec.forEach(function(sc,i){var a=u.sec[i],o=s.sec[i];if(!a||a.t!==sc.t)return;
+  if(sc.t==='campos')o.v=fCp(a.v);
+  if(sc.t==='rep'&&a.b&&a.b.length){o.b=a.b.slice(0,sc.max||a.b.length).map(function(q){var b=fBloque(sc);b.f=fCp(q.f);if(sc.cols&&q.r&&q.r.length===sc.items.length)b.r=q.r.map(fCp);return b})}
+  if(sc.t==='matriz'&&a.f&&a.f.length){o.f=a.f.slice(0,sc.max||a.f.length).map(function(q){var f=fFila(sc);var l=fCp(q.l);Object.keys(l).forEach(function(k){f.l[k]=l[k]});f.x=fCp(q.x);return f})}});
+ var p=u.w.split('-');s.pre=p[2]+'/'+p[1]+'/'+p[0]}catch(e){}}
+function fUlt(){try{var cod=FM.code.slice(-4);if(PRE.indexOf(cod)<0)return;var u={w:fHoy(),h:{},sec:[]};Object.keys(FS.h).forEach(function(k){if(['fecha','hora','proy','resp','ins','plan'].indexOf(k)<0)u.h[k]=FS.h[k]});
+ FM.sec.forEach(function(sc,i){var st=FS.sec[i],a={t:sc.t};if(sc.t==='campos')a.v=fCp(st.v);if(sc.t==='rep')a.b=st.b.map(function(b){return{f:fCp(b.f),r:sc.cols?b.r.map(fCp):null}});if(sc.t==='matriz')a.f=st.f.map(function(f){return{l:fCp(f.l),x:fCp(f.x)}});u.sec.push(a)});
+ localStorage.setItem('ult_'+S.nombre+'_'+cod,JSON.stringify(u))}catch(e){}}
+function vistaPerfil(){hdr();nav('');var h=tit('Mi perfil','');
+ h+='<style>.pcv{width:100%;height:150px;border:1px dashed #241F5C;border-radius:8px;background:#fff;touch-action:none;display:block;margin:8px 0}.phu{max-height:110px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:8px 0}</style>';
+ h+='<div class="card"><strong>Nombre completo</strong><label class="fl">Dos nombres y dos apellidos<input id="pfNc" type="text" value="'+esc(nomCompleto())+'"></label><div class="row"><button class="big" style="flex:1" onclick="pfGuardarNc()">Guardar nombre</button></div><div id="pfM1"></div></div>';
+ h+='<div class="card"><strong>Firma</strong><canvas class="pcv" id="pfCv"></canvas><div class="row"><button class="sec" onclick="pfLimpiar()">Borrar</button><button class="big" style="flex:1" onclick="pfGuardarFirma()">Guardar firma</button></div><div id="pfM2"></div></div>';
+ h+='<div class="card"><strong>Huella</strong><div id="pfHu"></div><div class="row"><button class="big" style="flex:1" onclick="$(\'pfFile\').click()">Tomar foto o elegir imagen</button><button class="sec" onclick="pfQuitarHu()">Quitar</button></div><input id="pfFile" type="file" accept="image/*" style="display:none"><div id="pfM3"></div></div>';
+ if(I&&I.persona&&I.persona.ssoma)h+='<div class="card"><button class="big" style="width:100%" onclick="vistaPersonal()">Personal</button></div>';
+ $('app').innerHTML=h;pfHuPinta();$('pfFile').onchange=pfHuProc;pfCanvas()}
+function pfMsg(i,t,e){$('pfM'+i).innerHTML='<div class="'+(e?'err':'ok')+'">'+esc(t)+'</div>'}
+function pfGuardarNc(){var v=($('pfNc').value||'').trim().replace(/\s+/g,' ');if(v.split(' ').length<3){pfMsg(1,'Escribe tus nombres y apellidos completos.',1);return}try{localStorage.setItem('nc_'+S.nombre,v);pfMsg(1,'Guardado.')}catch(e){pfMsg(1,'No se pudo guardar en este celular.',1)}}
+function pfCanvas(){var c=$('pfCv'),w=c.clientWidth||300;c.width=w*2;c.height=300;var x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';
+ var g='';try{g=localStorage.getItem('firma_'+S.nombre)||''}catch(e){}if(g){var im=new Image();im.onload=function(){x.drawImage(im,0,0,w,150)};im.src=g}
+ var d=false,p=function(e){var r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ c.onpointerdown=function(e){e.preventDefault();d=true;c.setPointerCapture(e.pointerId);var q=p(e);x.beginPath();x.moveTo(q[0],q[1])};
+ c.onpointermove=function(e){if(!d)return;var q=p(e);x.lineTo(q[0],q[1]);x.stroke()};
+ c.onpointerup=function(){d=false}}
+function pfLimpiar(){var c=$('pfCv');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function pfGuardarFirma(){var c=$('pfCv'),im=c.getContext('2d').getImageData(0,0,c.width,c.height).data,v=false;for(var i=3;i<im.length;i+=4){if(im[i]){v=true;break}}
+ try{if(v){localStorage.setItem('firma_'+S.nombre,c.toDataURL('image/png'));pfMsg(2,'Firma guardada.')}else{localStorage.removeItem('firma_'+S.nombre);pfMsg(2,'Firma borrada.')}}catch(e){pfMsg(2,'No se pudo guardar en este celular.',1)}}
+function pfHuPinta(){var g=fHuellaGuard();$('pfHu').innerHTML=g?'<img class="phu" src="'+g+'">':'<div class="sub">Sin huella registrada.</div>'}
+function pfHuProc(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+ var m=Math.min(1,320/Math.max(im.width,im.height)),w=Math.round(im.width*m),hh=Math.round(im.height*m),c=document.createElement('canvas');c.width=w;c.height=hh;var x=c.getContext('2d');x.drawImage(im,0,0,w,hh);
+ var d=x.getImageData(0,0,w,hh),a=d.data;for(var i=0;i<a.length;i+=4){var l=.3*a[i]+.59*a[i+1]+.11*a[i+2],al=Math.max(0,Math.min(255,(185-l)*3));a[i]=a[i+1]=a[i+2]=20;a[i+3]=al}
+ x.putImageData(d,0,0);try{localStorage.setItem('huella_'+S.nombre,c.toDataURL('image/png'));pfHuPinta();pfMsg(3,'Huella guardada.')}catch(e){pfMsg(3,'No se pudo guardar en este celular.',1)}};im.src=rd.result};rd.readAsDataURL(f)}
+function pfQuitarHu(){try{localStorage.removeItem('huella_'+S.nombre)}catch(e){}pfHuPinta();pfMsg(3,'Huella quitada.')}

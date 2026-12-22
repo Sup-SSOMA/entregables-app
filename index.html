@@ -76,7 +76,7 @@ h1{font-size:26px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<script src="insp.js?v=2"></script>
+<script src="insp.js?v=3"></script>
 <script>
 var $=function(i){return document.getElementById(i)},API=window.CFG.API,S=null,I=null,U=null,L=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -105,12 +105,12 @@ function tit(t,s){return'<div><h1>'+t+'</h1>'+(s?'<div class="sub">'+s+'</div>':
 function hdr(){window.scrollTo(0,0);var h=LOGO?'<img src="'+LOGO+'" alt="Trizcon Sicoin">':'<span class="lg">TRIZCON SICOIN</span>';
  if(S)h+='<button class="pf" aria-label="Perfil" onclick="menuP()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>';
  $('hd').innerHTML=h}
-function menuP(){var m=$('mn');if(m){m.remove();return}var d=document.createElement('div');d.id='mn';d.className='menu';d.innerHTML='<b>'+esc(I?I.persona.corto:S.nombre)+'</b><button class="sec" onclick="salir()">Salir</button>';$('hd').appendChild(d)}
+function menuP(){var m=$('mn');if(m){m.remove();return}var d=document.createElement('div');d.id='mn';d.className='menu';d.innerHTML='<b>'+esc(I?I.persona.corto:S.nombre)+'</b><button class="sec" onclick="menuP();vistaPerfil()">Mi perfil</button><button class="sec" onclick="salir()">Salir</button>';$('hd').appendChild(d)}
 function nav(a){var n=$('nv');if(!S){n.style.display='none';return}n.style.display='';var it=[['inicio','Inicio','Inicio','vistaInicio()'],['kpi','KPI','KPI e inspecciones','vistaKpi()'],['doc','Documentos','Cargar documentos','vistaSubir()']],ss=I&&I.persona&&I.persona.ssoma;
  function dk(l){return'<button class="dk" disabled>'+l+'</button>'}
  var h=it.map(function(x){return'<button class="'+(x[0]===a?'on':'')+'" onclick="'+x[3]+'"><span class="s">'+x[1]+'</span><span class="l">'+x[2]+'</span></button>'}).join('');
  h+='<button class="dk'+(a==='evid'?' on':'')+'" onclick="vistaEvid()">Evidencias fotográficas</button>'+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+dk('Calendario');
- if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='per'?' on':'')+'" onclick="vistaPersonal()">Personal</button>'+'<button class="dk'+(a==='ane'?' on':'')+'" onclick="vistaAnexo()">Actualizar Anexo 5</button>';
+ if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='ane'?' on':'')+'" onclick="vistaAnexo()">Actualizar Anexo 5</button>';
  n.innerHTML=h}
 function vistaLogin(){S=null;I=null;hdr();nav();
  $('app').innerHTML=tit('Ingresar','')+'<div class="card"><div class="row"><select id="nom"><option>Cargando…</option></select></div><div class="row"><input id="clave" type="password" inputmode="numeric" placeholder="Clave" autocomplete="current-password"></div><label class="chk"><input id="rec" type="checkbox"> Recordar en este celular</label><div class="row"><button id="bEnt" class="big" style="flex:1">Entrar</button></div><div id="err" class="err"></div></div>';
