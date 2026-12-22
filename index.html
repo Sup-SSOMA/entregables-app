@@ -303,36 +303,40 @@ function vistaEnvios(){hdr();nav('env');$('app').innerHTML='<div class="card">Ca
 function envReint(){$('app').innerHTML='<div class="card">Enviando…</div>';reenviar().then(vistaEnvios)}
 function envReintUno(id){$('app').innerHTML='<div class="card">Enviando…</div>';outAll().then(function(l){var d=l.filter(function(x){return x.id===id})[0];if(!d)return;delete d.estado;delete d.msg;return outPut(d)}).then(function(){return reenviar()}).then(vistaEnvios)}
 function calBadge(){api('calLista',S.nombre,S.clave).then(function(r){var e=$('tCal');if(e&&r&&r.ok&&r.nuevos)e.innerHTML=tile('cal','Calendario','vistaCal()',r.nuevos)}).catch(function(){})}
-var CM='',CD='';
-function calHecho(id,v){api('calHecho',S.nombre,S.clave,id,v).then(function(){vistaCal(CM,CD)}).catch(function(){})}
+var CM='',CD='',CC={};
+function calHecho(id,v){var L=CC[CM]||[];L.forEach(function(x){if(x.id===id)x.h=v});calPint(CM);api('calHecho',S.nombre,S.clave,id,v).catch(function(){})}
 function calCol(x){return x.de<0?(x.h?'#2e9e5b':'#d64545'):(x.de<7?'#d64545':(x.de<=21?'#e0a800':'#2e9e5b'))}
+function calCarga(ym,cb){if(CC[ym])return cb&&cb();api('calMes',S.nombre,S.clave,ym).then(function(r){if(r&&r.ok!==false){CC[ym]=r.items;cb&&cb()}else if(cb)cb(r&&r.error||'No se pudo cargar.')}).catch(function(e){cb&&cb(red(e)?'Sin señal. El calendario necesita conexión.':e.message)})}
 function vistaCal(ym,dia){hdr();nav('cal');
  var hoy=new Date(Date.now()-18000000).toISOString().slice(0,10);ym=ym||CM||hoy.slice(0,7);CM=ym;CD=dia||(ym===hoy.slice(0,7)?hoy:ym+'-01');
+ if(CC[ym]){calPint(ym);return}
  $('app').innerHTML=tit('Calendario','')+'<div class="card">Cargando…</div>';
- api('calMes',S.nombre,S.clave,ym).then(function(r){
-  if(!r||r.ok===false){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';return}
-  var y=+ym.slice(0,4),m=+ym.slice(5),MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
-  var nd=new Date(Date.UTC(y,m,0)).getUTCDate(),w0=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,last=ym+'-'+('0'+nd).slice(-2);
-  var pm=m===1?(y-1)+'-12':y+'-'+('0'+(m-1)).slice(-2),nm=m===12?(y+1)+'-01':y+'-'+('0'+(m+1)).slice(-2);
-  var por={},ids=[];
-  r.items.forEach(function(x){var k=x.e>last?last:x.e;(por[k]=por[k]||[]).push(x);if(x.n)ids.push(x.id)});
-  var h='<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px"><button class="sec" onclick="vistaCal(\''+pm+'\')">‹</button><strong style="font-size:17px">'+MN[m-1]+' '+y+'</strong><button class="sec" onclick="vistaCal(\''+nm+'\')">›</button></div>';
-  h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;color:#667">'+['L','M','M','J','V','S','D'].map(function(d){return '<div>'+d+'</div>'}).join('')+'</div>';
-  h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px">';
-  for(var i=0;i<w0;i++)h+='<div></div>';
-  for(var d=1;d<=nd;d++){var k=ym+'-'+('0'+d).slice(-2),L=por[k]||[],sel=k===CD,es=k===hoy;
-   h+='<button onclick="vistaCal(\''+ym+'\',\''+k+'\')" style="min-height:52px;border-radius:10px;border:'+(sel?'2px solid #1f3a6e':'1px solid #d5d9e0')+';background:'+(es?'#eef3fb':'#fff')+';padding:4px 2px;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:3px"><span style="font-weight:'+(es?'700':'400')+'">'+d+'</span><span style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center">'+L.slice(0,4).map(function(x){return '<i style="width:8px;height:8px;border-radius:50%;background:'+calCol(x)+';display:inline-block"></i>'}).join('')+'</span></button>'}
-  h+='</div>';
-  var S1=por[CD]||[];
-  h+='<div style="margin-top:14px;font-weight:600">'+fd(CD)+'</div>';
-  if(!S1.length)h+='<div class="card">Sin actividades este día.</div>';
-  S1.forEach(function(x){
-   h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">'+esc(x.t)+'</strong>'+(x.de<0?(x.h?pil('Hecho','v'):pil('Ya pasó','r')):pil(x.de===0?'Vence hoy':'Faltan '+x.de+' días',x.de<7?'r':(x.de<=21?'a':'v')))+'</div><div class="sub">'+esc(x.f)+'</div><div class="sub">'+(x.d===x.e?fd(x.d):fd(x.d)+' al '+fd(x.e))+(x.r?' · '+esc(x.r):'')+(x.n?' · Nuevo':'')+'</div>'
-   +(x.de<0?'<label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" '+(x.h?'checked ':'')+'onchange="calHecho(\''+x.id+'\',this.checked)" style="width:22px;height:22px"> Se hizo</label>':'')+'</div>'});
-  h+='<div class="sub" style="margin-top:10px">Rojo: menos de 7 días · Amarillo: 1 a 3 semanas · Verde: más de 3 semanas. No incluye boletín SHE, reuniones ni inspecciones.</div>';
-  $('app').innerHTML=tit('Calendario','')+h;
-  if(ids.length)api('calVisto',S.nombre,S.clave,ids).catch(function(){})
- }).catch(function(e){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+(red(e)?'Sin señal. El calendario necesita conexión.':esc(e.message))+'</div>'})}
+ calCarga(ym,function(err){if(err){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+esc(err)+'</div>';return}calPint(ym);var ids=[];(CC[ym]||[]).forEach(function(x){if(x.n){ids.push(x.id);x.n=false}});if(ids.length)api('calVisto',S.nombre,S.clave,ids).catch(function(){})})}
+function calIr(k){CD=k;calPint(CM)}
+function calPint(ym){
+ var hoy=new Date(Date.now()-18000000).toISOString().slice(0,10),items=CC[ym]||[];
+ var y=+ym.slice(0,4),m=+ym.slice(5),MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+ var nd=new Date(Date.UTC(y,m,0)).getUTCDate(),w0=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,last=ym+'-'+('0'+nd).slice(-2);
+ var pm=m===1?(y-1)+'-12':y+'-'+('0'+(m-1)).slice(-2),nm=m===12?(y+1)+'-01':y+'-'+('0'+(m+1)).slice(-2);
+ var por={};items.forEach(function(x){var k=x.e>last?last:x.e;(por[k]=por[k]||[]).push(x)});
+ var h='<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px"><button class="sec" onclick="vistaCal(\''+pm+'\')">‹</button><strong style="font-size:17px">'+MN[m-1]+' '+y+'</strong><button class="sec" onclick="vistaCal(\''+nm+'\')">›</button></div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:12px;color:#667">'+['L','M','M','J','V','S','D'].map(function(d){return '<div>'+d+'</div>'}).join('')+'</div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:3px">';
+ for(var i=0;i<w0;i++)h+='<div></div>';
+ for(var d=1;d<=nd;d++){var k=ym+'-'+('0'+d).slice(-2),L=por[k]||[],sel=k===CD,es=k===hoy;
+  h+='<div onclick="calIr(\''+k+'\')" style="cursor:pointer;min-height:84px;min-width:0;border-radius:8px;border:'+(sel?'2px solid #1f3a6e':'1px solid #d5d9e0')+';background:'+(es?'#eef3fb':'#fff')+';padding:3px;color:#111;text-align:left;overflow:hidden"><div style="font-size:13px;font-weight:'+(es?'700':'500')+';color:#111">'+d+'</div>'
+  +L.slice(0,3).map(function(x){return '<div style="font-size:9px;line-height:1.15;margin-top:2px;padding-left:3px;border-left:3px solid '+calCol(x)+';color:#222;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word">'+esc(x.t)+'</div>'}).join('')
+  +(L.length>3?'<div style="font-size:9px;color:#667;margin-top:2px">+'+(L.length-3)+' más</div>':'')+'</div>'}
+ h+='</div>';
+ var S1=por[CD]||[];
+ h+='<div style="margin-top:14px;font-weight:600">'+fd(CD)+'</div>';
+ if(!S1.length)h+='<div class="card">Sin actividades este día.</div>';
+ S1.forEach(function(x){
+  h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">'+esc(x.t)+'</strong>'+(x.de<0?(x.h?pil('Hecho','v'):pil('Ya pasó','r')):pil(x.de===0?'Vence hoy':'Faltan '+x.de+' días',x.de<7?'r':(x.de<=21?'a':'v')))+'</div><div class="sub">'+esc(x.f)+'</div><div class="sub">'+(x.d===x.e?fd(x.d):fd(x.d)+' al '+fd(x.e))+(x.r?' · '+esc(x.r):'')+'</div>'
+  +(x.de<0?'<label style="display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-top:8px;width:auto"><input type="checkbox" '+(x.h?'checked ':'')+'onchange="calHecho(\''+x.id+'\',this.checked)" style="width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none"><span>Se hizo</span></label>':'')+'</div>'});
+ h+='<div class="sub" style="margin-top:10px">Rojo: menos de 7 días · Amarillo: 1 a 3 semanas · Verde: más de 3 semanas. No incluye boletín SHE, reuniones ni inspecciones.</div>';
+ $('app').innerHTML=tit('Calendario','')+h;
+ calCarga(pm);calCarga(nm)}
 function vistaPersonal(){hdr();nav('per');$('app').innerHTML='<div class="card">Cargando…</div>';
  api('personalListar',S.nombre,S.clave).then(function(r){if(!r.ok){$('app').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}L=r.items;
   var h='<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div><div class="card"><h3>Personal</h3>';
