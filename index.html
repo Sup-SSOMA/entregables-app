@@ -88,11 +88,11 @@ function idb(){return new Promise(function(res,rej){var r=indexedDB.open('ent',1
 function outPut(d){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('out','readwrite');t.objectStore('out').put(d);t.oncomplete=res;t.onerror=rej})})}
 function outAll(){return idb().then(function(db){return new Promise(function(res,rej){var q=db.transaction('out').objectStore('out').getAll();q.onsuccess=function(){res(q.result)};q.onerror=rej})}).catch(function(){return[]})}
 function outDel(id){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('out','readwrite');t.objectStore('out').delete(id);t.oncomplete=res;t.onerror=rej})})}
-function etiq(d){return (TIP[d.tipo]||d.tipo)+(d.tipo==='INP'&&d.insp?' · '+d.insp:'')}
+function etiq(d){if(d.kind==='EV')return 'Evidencia · '+d.tema;return (TIP[d.tipo]||d.tipo)+(d.tipo==='INP'&&d.insp?' · '+d.insp:'')}
 function fdl(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:s}
 function histLeer(){try{return JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){return[]}}
 function histAdd(d){var l=histLeer();l.unshift({t:etiq(d),f:fdl(d.fecha),h:new Date().toISOString()});try{localStorage.setItem('hist',JSON.stringify(l.slice(0,15)))}catch(e){}}
-function reenviar(todo){if(!S)return Promise.resolve();return outAll().then(function(l){return l.filter(function(d){return todo||d.estado!=='err'}).reduce(function(p,d){return p.then(function(){return api('subirDocumento',S.nombre,S.clave,d).then(function(r){if(r&&r.ok){histAdd(d);return outDel(d.id)}d.estado='err';d.msg=(r&&r.error)||'No se pudo enviar.';return outPut(d)}).catch(function(e){if(!red(e)){d.estado='err';d.msg=String(e&&e.message||e);return outPut(d)}})})},Promise.resolve())})}
+function reenviar(todo){if(!S)return Promise.resolve();return outAll().then(function(l){return l.filter(function(d){return todo||d.estado!=='err'}).reduce(function(p,d){return p.then(function(){return api(d.kind==='EV'?'subirEvidencia':'subirDocumento',S.nombre,S.clave,d).then(function(r){if(r&&r.ok){histAdd(d);return outDel(d.id)}d.estado='err';d.msg=(r&&r.error)||'No se pudo enviar.';return outPut(d)}).catch(function(e){if(!red(e)){d.estado='err';d.msg=String(e&&e.message||e);return outPut(d)}})})},Promise.resolve())})}
 window.addEventListener('online',function(){reenviar().then(function(){if($('nOut'))contarOut()})});
 function contarOut(){outAll().then(function(l){var w=$('tEnv');if(w)w.innerHTML=tile('env','Envíos','vistaEnvios()',l.length,l.length?0:1);var e=$('nOut');if(e)e.innerHTML=l.length?'<div class="aviso">Tienes '+l.length+' documento(s) guardado(s) en este celular. Se envían solos cuando haya señal. <button class="sec" onclick="reenviar().then(vistaInicio)">Enviar ahora</button></div>':''})}
 var LOGO=localStorage.getItem('logo')||'',TAB='kpi',MESN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -107,7 +107,7 @@ function menuP(){var m=$('mn');if(m){m.remove();return}var d=document.createElem
 function nav(a){var n=$('nv');if(!S){n.style.display='none';return}n.style.display='';var it=[['inicio','Inicio','Inicio','vistaInicio()'],['kpi','KPI','KPI e inspecciones','vistaKpi()'],['doc','Documentos','Cargar documentos','vistaSubir()']],ss=I&&I.persona&&I.persona.ssoma;
  function dk(l){return'<button class="dk" disabled>'+l+'</button>'}
  var h=it.map(function(x){return'<button class="'+(x[0]===a?'on':'')+'" onclick="'+x[3]+'"><span class="s">'+x[1]+'</span><span class="l">'+x[2]+'</span></button>'}).join('');
- h+=dk('Evidencias fotográficas')+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+dk('Calendario');
+ h+='<button class="dk'+(a==='evid'?' on':'')+'" onclick="vistaEvid()">Evidencias fotográficas</button>'+'<button class="dk'+(a==='env'?' on':'')+'" onclick="vistaEnvios()">Envíos</button>'+dk('Calendario');
  if(ss)h+='<button class="'+(a==='rep'?'on':'')+'" onclick="vistaReportes()"><span class="s">Reportes</span><span class="l">Reportes y programación</span></button><button class="dk'+(a==='per'?' on':'')+'" onclick="vistaPersonal()">Personal</button>'+dk('Actualizar Anexo 5');
  n.innerHTML=h}
 function vistaLogin(){S=null;I=null;hdr();nav();
@@ -128,7 +128,7 @@ function tile(ic,t,onc,bd,dis,sub){return'<button class="tile"'+(dis?' disabled 
 function pintarInicio(off){hdr();nav('inicio');var ss=I.persona.ssoma,h=tit('Inicio',esc(I.persona.corto)+' · cierra el '+cierreTxt());
  if(off)h+='<div class="aviso">Sin conexión: se muestra tu último resumen guardado.</div>';
  h+='<div id="nOut"></div>'+tile('kpi','KPI e inspecciones','vistaKpi()',pend()+npi())+tile('doc','Cargar documentos','vistaSubir()',0);
- if(ss){h+=tile('cam','Evidencias fotográficas','',0,1,'Próximamente')+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+tile('cal','Calendario','',0,1,'Próximamente')+tile('rep','Reportes y programación','vistaReportes()',0)+tile('per','Personal','vistaPersonal()',0)+tile('ane','Actualizar Anexo 5','',0,1,'Próximamente')}
+ if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+tile('cal','Calendario','',0,1,'Próximamente')+tile('rep','Reportes y programación','vistaReportes()',0)+tile('per','Personal','vistaPersonal()',0)+tile('ane','Actualizar Anexo 5','',0,1,'Próximamente')}
  else h+='<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>';
  $('app').innerHTML=h;contarOut()}
 function pil(t,k){var c={v:['#CDEBD6','#14532D'],a:['#FFF0BF','#6B4E00'],r:['#F8D4D1','#8C1D18']}[k];return'<span class="pl" style="background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'}
@@ -199,6 +199,40 @@ window.addEventListener('message',function(ev){var d=ev.data;if(!d||d.gsr!==1)re
  function rep(o){o.gsr=2;o.id=d.id;fr.contentWindow.postMessage(o,'*')}
  if(d.fn==='quien'){rep({ok:true,r:{ok:true,nombre:S.nombre}});return}
  api.apply(null,[d.fn].concat(d.a)).then(function(r){rep({ok:true,r:r})}).catch(function(e){rep({ok:false,e:e.message})})});
+var EV=null;
+function evHoy(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function evPos(){if(EV&&EV.pos!==undefined)return;if(EV)EV.pos=null;if(navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){if(EV)EV.pos=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)},function(){},{timeout:8000,maximumAge:60000})}
+function evDestino(){var f=($('evF')&&$('evF').value)||evHoy(),t=(($('evT')&&$('evT').value)||'').trim(),amb=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf('ambiental')===0,a=f.slice(0,4),m=['01. Enero','02. Febrero','03. Marzo','04. Abril','05. Mayo','06. Junio','07. Julio','08. Agosto','09. Setiembre','10. Octubre','11. Noviembre','12. Diciembre'][Number(f.slice(5,7))-1]||'',p=f.slice(2,4)+'.'+f.slice(5,7)+'.'+f.slice(8,10);
+ return {ruta:amb?'08. MEDIO AMBIENTE / 6_Reportes / '+a+' / '+m+' / Evidencias':'5.1.1 / '+a+' / Reporte Mensual / Evidencias',arch:p+' '+(t||'tema')}}
+function evSello(file){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('No se pudo leer la foto.'))};
+ im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+  var n=new Date(),p2=function(v){return('0'+v).slice(-2)},tx=p2(n.getDate())+'/'+p2(n.getMonth()+1)+'/'+n.getFullYear()+' '+p2(n.getHours())+':'+p2(n.getMinutes()),co=(EV&&EV.pos)||'Sin coordenadas',fs=Math.max(14,Math.round(w/45));
+  function fin(lg){if(lg){var lw=Math.round(w*.24),lh=Math.round(lg.height*lw/lg.width),pd=Math.round(fs*.5);x.fillStyle='rgba(255,255,255,.88)';x.fillRect(w-lw-pd*3,pd,lw+pd*2,lh+pd*2);x.drawImage(lg,w-lw-pd*2,pd*2,lw,lh)}
+   x.font='600 '+fs+'px sans-serif';var a=Math.max(x.measureText(tx).width,x.measureText(co).width);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,h-fs*2.9,a+fs*1.6,fs*2.9);x.fillStyle='#fff';x.textBaseline='alphabetic';x.fillText(tx,fs*.8,h-fs*1.7);x.fillText(co,fs*.8,h-fs*.5);
+   c.toBlob(function(b){b?res(b):rej(new Error('No se pudo preparar la foto.'))},'image/jpeg',.82)}
+  if(LOGO){var lg=new Image();lg.onload=function(){fin(lg)};lg.onerror=function(){fin(null)};lg.src=LOGO}else fin(null)}; im.src=u})}
+function evLeer(){if(!EV)return;if($('evT'))EV.tema=$('evT').value;if($('evF'))EV.fecha=$('evF').value}
+function vistaEvid(){if(!I||!I.persona.ssoma){vistaInicio();return}EV={tema:'',fecha:evHoy(),fotos:[]};evPos();pintarEvid()}
+function pintarEvid(msg){hdr();nav('evid');var d=evDestino(),h=tit('Evidencias fotográficas','')+'<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
+ h+='<div class="card"><div class="aviso">Solo SSOMA · Contrato 2.MAY.5467 · CP230112A SCI Overland · AAQ</div>';
+ h+='<div class="row"><input id="evT" placeholder="Tema" value="'+esc(EV.tema)+'" oninput="evLeer();evNota()"><input id="evF" type="date" value="'+esc(EV.fecha)+'" onchange="evLeer();evNota()"></div>';
+ h+='<div class="row"><button class="big" style="flex:1" onclick="$(\'evC\').click()">Tomar foto</button><button class="sec big" style="flex:1" onclick="$(\'evG\').click()">Elegir foto ya tomada</button></div>';
+ h+='<input id="evC" type="file" accept="image/*" capture="environment" style="display:none" onchange="evAdd(this)"><input id="evG" type="file" accept="image/*" multiple style="display:none" onchange="evAdd(this)">';
+ if(EV.fotos.length){h+='<div class="sub">'+EV.fotos.length+(EV.fotos.length===1?' foto':' fotos')+'</div>';EV.fotos.forEach(function(f,i){h+='<div class="ph"><img src="'+f.url+'" alt=""><span>Foto '+(i+1)+'</span><button class="xb" aria-label="Quitar" onclick="evQuitar('+i+')">&times;</button></div>'})}
+ h+='<div id="evN" class="sub"></div><div id="msg">'+(msg||'')+'</div><div class="row"><button id="evS" class="big" style="flex:1"'+(EV.fotos.length?'':' disabled')+' onclick="evGuardar()">Guardar</button></div></div>';
+ $('app').innerHTML=h;evNota()}
+function evNota(){var d=evDestino(),e=$('evN');if(e)e.innerHTML='Se guardará en: '+esc(d.ruta)+'<br>Archivo: '+esc(d.arch)}
+function evAdd(inp){evLeer();var l=[].slice.call(inp.files||[]);inp.value='';if(!l.length)return;if(EV.fotos.length+l.length>12){pintarEvid('<div class="err">Máximo 12 fotos por envío.</div>');return}
+ l.reduce(function(p,f){return p.then(function(){return evSello(f).then(function(b){EV.fotos.push({blob:b,url:URL.createObjectURL(b)})})})},Promise.resolve()).then(function(){pintarEvid()}).catch(function(e){pintarEvid('<div class="err">'+esc(e.message)+'</div>')})}
+function evQuitar(i){evLeer();var f=EV.fotos.splice(i,1)[0];if(f)URL.revokeObjectURL(f.url);pintarEvid()}
+function evB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=function(){rej(new Error('No se pudo leer la foto.'))};r.readAsDataURL(b)})}
+function evGuardar(){evLeer();var t=(EV.tema||'').trim();if(!t){pintarEvid('<div class="err">Escribe el tema.</div>');return}if(!EV.fecha){pintarEvid('<div class="err">Elige la fecha.</div>');return}
+ $('evS').disabled=true;$('msg').innerHTML='<div class="aviso">Enviando…</div>';
+ Promise.all(EV.fotos.map(function(f){return evB64(f.blob)})).then(function(fs){var d={id:uid(),kind:'EV',tema:t,fecha:EV.fecha,fotos:fs};
+  return api('subirEvidencia',S.nombre,S.clave,d).then(function(r){if(!r.ok){$('msg').innerHTML='<div class="err">'+esc(r.error)+'</div>';$('evS').disabled=false;return}
+   histAdd(d);$('app').innerHTML='<div class="card"><div class="ok">Guardado: '+esc(r.archivo)+' ('+r.fotos+(r.fotos===1?' foto':' fotos')+')</div></div><div class="row"><button onclick="vistaEvid()">Subir otra</button><button class="sec" onclick="vistaInicio()">Listo</button></div>'})
+  .catch(function(e){if(red(e)){return outPut(d).then(function(){$('app').innerHTML='<div class="card"><div class="aviso">Sin señal. Las fotos quedaron guardadas en este equipo y se enviarán solas cuando vuelva la conexión.</div></div><div class="row"><button onclick="vistaInicio()">Entendido</button></div>'})}throw e})})
+ .catch(function(e){$('msg').innerHTML='<div class="err">'+esc(e.message)+'</div>';$('evS').disabled=false})}
 function vistaEnvios(){hdr();nav('env');$('app').innerHTML='<div class="card">Cargando…</div>';
  outAll().then(function(l){var pe=l.filter(function(d){return d.estado!=='err'}),er=l.filter(function(d){return d.estado==='err'}),hi=histLeer(),h=tit('Envíos','')+'<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
   function it(t,s,p,b){return'<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(t)+'</strong><div class="sub">'+esc(s)+'</div></div>'+p+'</div>'+(b||'')+'</div>'}
