@@ -129,6 +129,7 @@ function fCompartir(){var b=U.pdfOut;if(!b)return;var nm=(FM.code+' '+FM.titulo+
 function fTxt(v){return String(v==null?'':v)}
 function fPdf(){return new Promise(function(res,rej){try{var J=window.jspdf.jsPDF,land=FM.sec.some(function(s){return s.t==='matriz'&&s.crit.length>6}),W=land?297:210,H=land?210:297,d=new J({unit:'mm',format:'a4',orientation:land?'l':'p'}),m=10,y=m;
  if(!d.autoTable)throw new Error('Falta cargar el generador de tablas. Revisa tu señal e intenta de nuevo.');
+ var AT0=d.autoTable.bind(d);d.autoTable=function(o){o.didParseCell=function(q){if(q.cell&&q.cell.text&&q.cell.text[0]==='\u2713'){q.cell.text=[''];q.cell._tk=1}};o.didDrawCell=function(q){var c=q.cell;if(c&&c._tk){var cx=c.x+c.width/2,cy=c.y+c.height/2,k=Math.min(c.width,c.height)*.28;d.setDrawColor(0);d.setLineWidth(.35);d.line(cx-k,cy,cx-k*.3,cy+k*.8);d.line(cx-k*.3,cy+k*.8,cx+k,cy-k*.8)}};return AT0(o)};
  d.setDrawColor(36,31,92);d.setLineWidth(.3);d.rect(m,y,W-2*m,22);
  if(LOGO){try{var fm=/image\/png/.test(LOGO)?'PNG':'JPEG';d.addImage(LOGO,fm,m+2,y+3,46,16,undefined,'FAST')}catch(e){}}
  d.setFont('helvetica','bold');d.setFontSize(12);d.text(d.splitTextToSize(FM.titulo,W-2*m-46-62),m+50+(W-2*m-50-60)/2,y+9,{align:'center'});
@@ -168,7 +169,7 @@ function fPdf(){return new Promise(function(res,rej){try{var J=window.jspdf.jsPD
  if(FM.niv){d.setFontSize(7);d.setTextColor(70,80,90);var tl=d.splitTextToSize(FM.niv,W-2*m);if(y+tl.length*3>H-50){d.addPage();y=m}d.text(tl,m,y+3);y+=tl.length*3+3;d.setTextColor(0)}
  if(y>H-55){d.addPage();y=m}
  var bw=(W-2*m-6)/2,fi=[{k:'ins',l:FM.firm[0]?FM.firm[0].l:'Inspector',n:I.persona.nombre||S.nombre,c:I.persona.cargo||''},{k:'sup',l:FM.firm[1]?FM.firm[1].l:'Supervisor',n:FS.res,c:'Residente'}];
- if(FM.firm.length===1)fi=[{k:'sup',l:FM.firm[0].l,n:FS.res,c:'Residente'}];
+ if(FM.firm.length===1)fi=[{k:'ins',l:'Inspector',n:I.persona.nombre||S.nombre,c:I.persona.cargo||''},{k:'sup',l:FM.firm[0].l,n:FS.res,c:'Residente'}];
  fi.forEach(function(f,i){var x0=m+i*(bw+6);d.setDrawColor(36,31,92);d.rect(x0,y,bw,42);d.setFont('helvetica','bold');d.setFontSize(8);d.text(f.l.toUpperCase(),x0+bw/2,y+4.5,{align:'center'});
   if(FIRMAS[f.k]){try{d.addImage(FIRMAS[f.k],'PNG',x0+bw/2-25,y+6,50,22)}catch(e){}}
   d.setFont('helvetica','normal');d.setFontSize(8);d.line(x0+8,y+30,x0+bw-8,y+30);d.text('Nombre: '+f.n,x0+3,y+34);d.text('Cargo: '+f.c,x0+3,y+38);
