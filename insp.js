@@ -91,7 +91,7 @@ function fMasB(si){FS.sec[si].b.push(fBloque(FM.sec[si]));fGuardar();fRe()}
 function fQuitarB(si,bi){FS.sec[si].b.splice(bi,1);fGuardar();fRe()}
 function fRe(){var y=window.scrollY;fPintar();window.scrollTo(0,y)}
 /* ---------- firma ---------- */
-function fFirmaUI(k,l){return'<div class="fq"><div class="t">'+l+'</div><canvas class="cv" id="cv_'+k+'"></canvas><div class="row"><button class="sec" onclick="fLimpiar(\''+k+'\')">Borrar firma</button>'+(k==='ins'&&fFirmaGuard()?'<button class="sec" onclick="fUsarGuardada()">Usar firma guardada</button>':'')+'</div></div>'}
+function fFirmaUI(k,l){if(k!=='ins')return'';var g=fFirmaGuard();return'<div class="fq"><div class="t">'+l+'</div>'+(g?'<img src="'+g+'" style="max-height:80px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:6px 0">':'<div class="err">Aún no registraste tu firma.</div>')+'<div class="row"><button class="sec" onclick="vistaPerfil()">'+(g?'Cambiar en Mi perfil':'Registrar en Mi perfil')+'</button></div></div>'}
 function fCanvas(){['ins','sup'].forEach(function(k){var c=$('cv_'+k);if(!c)return;var w=c.clientWidth||300;c.width=w*2;c.height=300;var x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';
  if(FIRMAS[k]){var im=new Image();im.onload=function(){x.drawImage(im,0,0,w,150)};im.src=FIRMAS[k]}
  var d=false,p=function(e){var r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return[t.clientX-r.left,t.clientY-r.top]};
@@ -110,7 +110,7 @@ function fFalta(){var n=0,det=[];
   if(sc.t==='matriz'&&sc.crit.length){st.f.forEach(function(f,fi){var u=sc.lab.some(function(c){return(f.l[c.k]||'').trim()}),f2=f.c.filter(function(v){return!v}).length;if(u&&f2)det.push(sc.titulo+' N° '+(fi+1)+': faltan '+f2+' marcas');if(!u&&f.c.some(function(v){return v}))det.push(sc.titulo+' N° '+(fi+1)+': falta el nombre o código')})}
   if(sc.t==='rep'&&!sc.cols){st.b.forEach(function(b,bi){var f2=b.r.filter(function(v){return!v}).length;if(f2)det.push(sc.nombre+' '+(bi+1)+': faltan '+f2+' respuestas')})}});
  if(!FIRMAS.ins)det.push('Tu firma');return det}
-function fFinalizar(){var det=fFalta();if(det.length){$('msg').innerHTML='<div class="err">Falta completar:<br>'+det.slice(0,8).map(esc).join('<br>')+(det.length>8?'<br>y '+(det.length-8)+' más':'')+'</div>';return}
+function fFinalizar(){var det=fFalta();if(!FIRMAS.ins)det.push('Firma: regístrala en Mi perfil');if(det.length){$('msg').innerHTML='<div class="err">Falta completar:<br>'+det.slice(0,8).map(esc).join('<br>')+(det.length>8?'<br>y '+(det.length-8)+' más':'')+'</div>';return}
  try{localStorage.setItem('firma_'+S.nombre,FIRMAS.ins)}catch(e){}fUlt();
  $('fGen').disabled=true;$('msg').innerHTML='<div class="aviso">Armando el PDF…</div>';
  fPdf().then(function(r){var b64=r.b64,fec=FS.h.fecha||fHoy();
@@ -171,7 +171,7 @@ function fPdf(){return new Promise(function(res,rej){try{var J=window.jspdf.jsPD
  var bw=(W-2*m-6)/2,fi=[{k:'ins',l:FM.firm[0]?FM.firm[0].l:'Inspector',n:nomCompleto(),c:I.persona.cargo||''},{k:'sup',l:FM.firm[1]?FM.firm[1].l:'Supervisor',n:FS.res,c:'Residente'}];
  if(FM.firm.length===1)fi=[{k:'ins',l:'Inspector',n:nomCompleto(),c:I.persona.cargo||''},{k:'sup',l:FM.firm[0].l,n:FS.res,c:'Residente'}];
  fi.forEach(function(f,i){var x0=m+i*(bw+6);d.setDrawColor(36,31,92);d.rect(x0,y,bw,42);d.setFont('helvetica','bold');d.setFontSize(8);d.text(f.l.toUpperCase(),x0+bw/2,y+4.5,{align:'center'});
-  var hu=f.k==='ins'?fHuellaGuard():'';if(FIRMAS[f.k]){try{d.addImage(FIRMAS[f.k],'PNG',hu?x0+6:x0+bw/2-25,y+6,50,22)}catch(e){}}if(hu){try{d.addImage(hu,'PNG',x0+bw-24,y+6,16,20);d.setFont('helvetica','normal');d.setFontSize(6);d.text('Huella',x0+bw-16,y+28,{align:'center'})}catch(e){}}
+  if(FIRMAS[f.k]){try{var ip=d.getImageProperties(FIRMAS[f.k]),r=Math.min(50/ip.width,22/ip.height);d.addImage(FIRMAS[f.k],'PNG',x0+bw/2-ip.width*r/2,y+6+(22-ip.height*r)/2,ip.width*r,ip.height*r)}catch(e){}}
   d.setFont('helvetica','normal');d.setFontSize(8);d.line(x0+8,y+30,x0+bw-8,y+30);d.text('Nombre: '+f.n,x0+3,y+34);d.text('Cargo: '+f.c,x0+3,y+38);
   var fe=FS.h.fecha||fHoy(),p=fe.split('-');d.text('Fecha: '+p[2]+'/'+p[1]+'/'+p[0],x0+bw-3,y+38,{align:'right'})});
  var b=d.output('blob'),rd=new FileReader();rd.onload=function(){res({blob:b,b64:String(rd.result).split(',')[1]})};rd.onerror=function(){rej(new Error('No se pudo armar el PDF.'))};rd.readAsDataURL(b)}catch(e){rej(e)}})}
@@ -179,7 +179,6 @@ function fPdf(){return new Promise(function(res,rej){try{var J=window.jspdf.jsPD
 /* ---------- datos automáticos, precarga y perfil ---------- */
 var CONTRATO='2.MAY.5467 - Quellaveco',FLOCK=['proy','resp','ins','por'],PRE=['0001','0006','0007','0009','0014','0015','0016'],SKIP=['obs','com','falt','sal','rep','fec','por','o'],NC_DEF={'Cinthia Granda Ramirez':'Cinthia Vanessa Granda Ramirez'};
 function nomCompleto(){var n=(typeof S!=='undefined'&&S)?S.nombre:'';try{var v=localStorage.getItem('nc_'+n);if(v)return v}catch(e){}return NC_DEF[n]||n}
-function fHuellaGuard(){try{return localStorage.getItem('huella_'+S.nombre)||''}catch(e){return''}}
 function fAuto(h){if(!h)return;if(h.proy!==undefined)h.proy=CONTRATO;if(h.resp!==undefined)h.resp=nomCompleto();if(h.ins!==undefined)h.ins=nomCompleto()}
 function fLk(k,t){return FLOCK.indexOf(k)>=0?t.replace('<input ','<input readonly style="background:#EEF1F4;color:#555" '):t}
 function fLeyMap(sc){if(!sc.leyenda||!sc.crit||!sc.crit.length)return null;var m={};sc.leyenda.forEach(function(x){var r=/^(\d+)\.\s*(.+)$/.exec(x);if(r)m[r[1]]=r[2]});return sc.crit.every(function(c){return m[c.l]})?m:null}
@@ -196,26 +195,20 @@ function fUlt(){try{var cod=FM.code.slice(-4);if(PRE.indexOf(cod)<0)return;var u
  FM.sec.forEach(function(sc,i){var st=FS.sec[i],a={t:sc.t};if(sc.t==='campos')a.v=fCp(st.v);if(sc.t==='rep')a.b=st.b.map(function(b){return{f:fCp(b.f),r:sc.cols?b.r.map(fCp):null}});if(sc.t==='matriz')a.f=st.f.map(function(f){return{l:fCp(f.l),x:fCp(f.x)}});u.sec.push(a)});
  localStorage.setItem('ult_'+S.nombre+'_'+cod,JSON.stringify(u))}catch(e){}}
 function vistaPerfil(){hdr();nav('');var h=tit('Mi perfil','');
- h+='<style>.pcv{width:100%;height:150px;border:1px dashed #241F5C;border-radius:8px;background:#fff;touch-action:none;display:block;margin:8px 0}.phu{max-height:110px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:8px 0}</style>';
+ h+='<style>.pfi{max-height:110px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:8px 0}</style>';
  h+='<div class="card"><strong>Nombre completo</strong><label class="fl">Dos nombres y dos apellidos<input id="pfNc" type="text" value="'+esc(nomCompleto())+'"></label><div class="row"><button class="big" style="flex:1" onclick="pfGuardarNc()">Guardar nombre</button></div><div id="pfM1"></div></div>';
- h+='<div class="card"><strong>Firma</strong><canvas class="pcv" id="pfCv"></canvas><div class="row"><button class="sec" onclick="pfLimpiar()">Borrar</button><button class="big" style="flex:1" onclick="pfGuardarFirma()">Guardar firma</button></div><div id="pfM2"></div></div>';
- h+='<div class="card"><strong>Huella</strong><div id="pfHu"></div><div class="row"><button class="big" style="flex:1" onclick="$(\'pfFile\').click()">Tomar foto o elegir imagen</button><button class="sec" onclick="pfQuitarHu()">Quitar</button></div><input id="pfFile" type="file" accept="image/*" style="display:none"><div id="pfM3"></div></div>';
+ h+='<div class="card"><strong>Firma</strong><div id="pfFi"></div><div class="row"><button class="big" style="flex:1" onclick="$(\'pfFile\').click()">Tomar foto o elegir imagen</button><button class="sec" onclick="pfQuitarFi()">Quitar</button></div><input id="pfFile" type="file" accept="image/*" style="display:none"><div id="pfM2"></div></div>';
  if(I&&I.persona&&I.persona.ssoma)h+='<div class="card"><button class="big" style="width:100%" onclick="vistaPersonal()">Personal</button></div>';
- $('app').innerHTML=h;pfHuPinta();$('pfFile').onchange=pfHuProc;pfCanvas()}
+ $('app').innerHTML=h;pfFiPinta();$('pfFile').onchange=pfFiProc}
 function pfMsg(i,t,e){$('pfM'+i).innerHTML='<div class="'+(e?'err':'ok')+'">'+esc(t)+'</div>'}
 function pfGuardarNc(){var v=($('pfNc').value||'').trim().replace(/\s+/g,' ');if(v.split(' ').length<3){pfMsg(1,'Escribe tus nombres y apellidos completos.',1);return}try{localStorage.setItem('nc_'+S.nombre,v);pfMsg(1,'Guardado.')}catch(e){pfMsg(1,'No se pudo guardar en este celular.',1)}}
-function pfCanvas(){var c=$('pfCv'),w=c.clientWidth||300;c.width=w*2;c.height=300;var x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';
- var g='';try{g=localStorage.getItem('firma_'+S.nombre)||''}catch(e){}if(g){var im=new Image();im.onload=function(){x.drawImage(im,0,0,w,150)};im.src=g}
- var d=false,p=function(e){var r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
- c.onpointerdown=function(e){e.preventDefault();d=true;c.setPointerCapture(e.pointerId);var q=p(e);x.beginPath();x.moveTo(q[0],q[1])};
- c.onpointermove=function(e){if(!d)return;var q=p(e);x.lineTo(q[0],q[1]);x.stroke()};
- c.onpointerup=function(){d=false}}
-function pfLimpiar(){var c=$('pfCv');c.getContext('2d').clearRect(0,0,c.width,c.height)}
-function pfGuardarFirma(){var c=$('pfCv'),im=c.getContext('2d').getImageData(0,0,c.width,c.height).data,v=false;for(var i=3;i<im.length;i+=4){if(im[i]){v=true;break}}
- try{if(v){localStorage.setItem('firma_'+S.nombre,c.toDataURL('image/png'));pfMsg(2,'Firma guardada.')}else{localStorage.removeItem('firma_'+S.nombre);pfMsg(2,'Firma borrada.')}}catch(e){pfMsg(2,'No se pudo guardar en este celular.',1)}}
-function pfHuPinta(){var g=fHuellaGuard();$('pfHu').innerHTML=g?'<img class="phu" src="'+g+'">':'<div class="sub">Sin huella registrada.</div>'}
-function pfHuProc(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
- var m=Math.min(1,320/Math.max(im.width,im.height)),w=Math.round(im.width*m),hh=Math.round(im.height*m),c=document.createElement('canvas');c.width=w;c.height=hh;var x=c.getContext('2d');x.drawImage(im,0,0,w,hh);
- var d=x.getImageData(0,0,w,hh),a=d.data;for(var i=0;i<a.length;i+=4){var l=.3*a[i]+.59*a[i+1]+.11*a[i+2],al=Math.max(0,Math.min(255,(185-l)*3));a[i]=a[i+1]=a[i+2]=20;a[i+3]=al}
- x.putImageData(d,0,0);try{localStorage.setItem('huella_'+S.nombre,c.toDataURL('image/png'));pfHuPinta();pfMsg(3,'Huella guardada.')}catch(e){pfMsg(3,'No se pudo guardar en este celular.',1)}};im.src=rd.result};rd.readAsDataURL(f)}
-function pfQuitarHu(){try{localStorage.removeItem('huella_'+S.nombre)}catch(e){}pfHuPinta();pfMsg(3,'Huella quitada.')}
+function pfFiPinta(){var g=fFirmaGuard();$('pfFi').innerHTML=g?'<img class="pfi" src="'+g+'">':'<div class="sub">Sin firma registrada. Firma en una hoja blanca con lapicero oscuro y toma la foto.</div>'}
+function pfFiProc(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+ var m=Math.min(1,700/Math.max(im.width,im.height)),w=Math.round(im.width*m),hh=Math.round(im.height*m),c=document.createElement('canvas');c.width=w;c.height=hh;var x=c.getContext('2d');x.drawImage(im,0,0,w,hh);
+ var d=x.getImageData(0,0,w,hh),a=d.data,mn=1e9,mx=0,l,i;for(i=0;i<a.length;i+=4){l=.3*a[i]+.59*a[i+1]+.11*a[i+2];if(l<mn)mn=l;if(l>mx)mx=l}
+ var fondo=mx,tinta=Math.min(mn+60,fondo-40),X0=w,X1=0,Y0=hh,Y1=0;
+ for(i=0;i<a.length;i+=4){l=.3*a[i]+.59*a[i+1]+.11*a[i+2];var al=Math.max(0,Math.min(255,(fondo-25-l)/Math.max(20,fondo-25-tinta)*255));a[i]=a[i+1]=a[i+2]=15;a[i+3]=al;if(al>90){var p=i/4,px=p%w,py=(p-px)/w;if(px<X0)X0=px;if(px>X1)X1=px;if(py<Y0)Y0=py;if(py>Y1)Y1=py}}
+ if(X1<=X0||Y1<=Y0){pfMsg(2,'No se vio la firma. Toma la foto con buena luz, sobre hoja blanca.',1);return}
+ x.putImageData(d,0,0);var pad=6,cx=Math.max(0,X0-pad),cy=Math.max(0,Y0-pad),cw=Math.min(w-cx,X1-X0+2*pad),ch=Math.min(hh-cy,Y1-Y0+2*pad),o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,cx,cy,cw,ch,0,0,cw,ch);
+ try{localStorage.setItem('firma_'+S.nombre,o.toDataURL('image/png'));pfFiPinta();pfMsg(2,'Firma guardada.')}catch(e){pfMsg(2,'No se pudo guardar en este celular.',1)}};im.src=rd.result};rd.readAsDataURL(f)}
+function pfQuitarFi(){try{localStorage.removeItem('firma_'+S.nombre)}catch(e){}pfFiPinta();pfMsg(2,'Firma quitada.')}
