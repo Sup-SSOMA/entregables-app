@@ -303,14 +303,15 @@ function vistaEnvios(){hdr();nav('env');$('app').innerHTML='<div class="card">Ca
 function envReint(){$('app').innerHTML='<div class="card">Enviando…</div>';reenviar().then(vistaEnvios)}
 function envReintUno(id){$('app').innerHTML='<div class="card">Enviando…</div>';outAll().then(function(l){var d=l.filter(function(x){return x.id===id})[0];if(!d)return;delete d.estado;delete d.msg;return outPut(d)}).then(function(){return reenviar()}).then(vistaEnvios)}
 function calBadge(){api('calLista',S.nombre,S.clave).then(function(r){var e=$('tCal');if(e&&r&&r.ok&&r.nuevos)e.innerHTML=tile('cal','Calendario','vistaCal()',r.nuevos)}).catch(function(){})}
+function calHecho(id,v){api('calHecho',S.nombre,S.clave,id,v).then(function(){vistaCal()}).catch(function(){})}
 function vistaCal(){hdr();nav('cal');$('app').innerHTML=tit('Calendario','')+'<div class="card">Cargando…</div>';
  api('calLista',S.nombre,S.clave).then(function(r){
   if(!r||r.ok===false){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';return}
   var h=tit('Calendario',r.act?'Actualizado '+esc(r.act):''),ids=[];
   if(!r.items.length)h+='<div class="card">No hay actividades próximas.</div>';
   r.items.forEach(function(x){if(x.n)ids.push(x.id);
-   h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">'+esc(x.t)+'</strong>'+pil(x.fase,x.dd<=0?'r':(x.dd<=14?'a':'v'))+'</div>'
-   +'<div class="sub">'+esc(x.f)+'</div><div class="sub">'+(x.d===x.e?fd(x.d):fd(x.d)+' al '+fd(x.e))+(x.r?' · '+esc(x.r):'')+(x.n?' · Nuevo':'')+'</div></div>'});
+   h+='<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">'+esc(x.t)+'</strong>'+(x.de<0?(x.h?pil('Hecho','v'):pil('Ya pasó','r')):pil(x.fase,x.de<7?'r':(x.de<=21?'a':'v')))+'</div>'
+   +'<div class="sub">'+esc(x.f)+'</div><div class="sub">'+(x.d===x.e?fd(x.d):fd(x.d)+' al '+fd(x.e))+(x.r?' · '+esc(x.r):'')+(x.n?' · Nuevo':'')+'</div>'+(x.de<0?'<label style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" '+(x.h?'checked ':'')+'onchange="calHecho(\''+x.id+'\',this.checked)" style="width:22px;height:22px"> Se hizo</label>':'')+'</div>'});
   $('app').innerHTML=h;
   if(ids.length)api('calVisto',S.nombre,S.clave,ids).catch(function(){})
  }).catch(function(e){$('app').innerHTML=tit('Calendario','')+'<div class="err">'+(red(e)?'Sin señal. El calendario necesita conexión.':esc(e.message))+'</div>'})}
