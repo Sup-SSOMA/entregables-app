@@ -369,25 +369,6 @@ function calPint(ym){
  h+='<div class="sub" style="margin-top:10px">Rojo: menos de 7 días · Amarillo: 1 a 3 semanas · Verde: más de 3 semanas. No incluye boletín SHE, reuniones ni inspecciones.</div>';
  $('app').innerHTML=tit('Calendario','')+h;
  calCarga(pm);calCarga(nm)}
-var FP=null;
-function firmaProc(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onerror=function(){rej(new Error('No se pudo leer la imagen.'))};
- im.onload=function(){var k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
-  var d=x.getImageData(0,0,w,h),p=d.data,tr=false,i;for(i=3;i<p.length;i+=4)if(p[i]<250){tr=true;break}
-  if(!tr){for(i=0;i<p.length;i+=4){var L=.299*p[i]+.587*p[i+1]+.114*p[i+2];if(L>=225)p[i+3]=0;else if(L>170)p[i+3]=Math.round((225-L)/55*255)}x.putImageData(d,0,0)}
-  var x0=w,y0=h,x1=0,y1=0,xx,yy;for(yy=0;yy<h;yy++)for(xx=0;xx<w;xx++){if(p[(yy*w+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}
-  if(x1<=x0||y1<=y0){rej(new Error('No encontré la firma en la imagen.'));return}
-  var m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
-  var o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').putImageData(x.getImageData(x0,y0,o.width,o.height),0,0);
-  res({url:o.toDataURL('image/png'),tr:tr})};im.src=u})}
-function vistaPerfil(){hdr();nav('perfil');FP=null;
- var h=tit('Mi perfil',esc(I.persona.corto))+'<div class="card"><strong style="font-size:14px">Mi firma</strong><div id="fImg" class="sub">Cargando…</div><input id="fF" type="file" accept="image/*" hidden><button class="sec" onclick="$(\'fF\').click()">Subir o cambiar firma</button><div id="fM"></div><div class="sub">Si tu firma ya es un PNG con fondo transparente, se usa tal cual. Si es una foto, la app le quita el fondo. Solo se acepta foto o archivo, no se firma con el dedo.</div></div><div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div>';
- $('app').innerHTML=h;
- api('firmaVer',S.nombre,S.clave).then(function(r){var e=$('fImg');if(!e)return;e.innerHTML=r&&r.tiene?'<img src="'+r.img+'" style="max-width:100%;max-height:120px;background:#fff;border:1px solid #d5d9e0;border-radius:8px;padding:6px">':'Aún no has subido tu firma.'}).catch(function(e){var q=$('fImg');if(q)q.innerHTML=red(e)?'Sin señal.':esc(e.message)});
- $('fF').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('fM').innerHTML='<div class="aviso">Procesando…</div>';
-  firmaProc(f).then(function(r){FP=r;$('fImg').innerHTML='<img src="'+r.url+'" style="max-width:100%;max-height:120px;background:#fff;border:1px solid #d5d9e0;border-radius:8px;padding:6px">';
-   $('fM').innerHTML='<div class="aviso">'+(r.tr?'Tu firma ya tenía fondo transparente.':'Se quitó el fondo automáticamente.')+' Revisa cómo se ve.</div><div class="row"><button id="fG" onclick="firmaGuardar2()">Guardar firma</button></div>'}).catch(function(er){$('fM').innerHTML='<div class="err">'+esc(er.message)+'</div>'})}}
-function firmaGuardar2(){if(!FP)return;var b=$('fG');b.disabled=true;$('fM').innerHTML='<div class="aviso">Guardando…</div>';
- api('firmaGuardar',S.nombre,S.clave,FP.url.split(',')[1]).then(function(r){if(!r||r.ok===false){$('fM').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo guardar.')+'</div>';return}FP=null;$('fM').innerHTML='<div class="ok">Firma guardada.</div>'}).catch(function(e){$('fM').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta con conexión.':esc(e.message))+'</div>'})}
 function vistaPersonal(){hdr();nav('per');$('app').innerHTML='<div class="card">Cargando…</div>';
  api('personalListar',S.nombre,S.clave).then(function(r){if(!r.ok){$('app').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}L=r.items;
   var h='<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div><div class="card"><h3>Personal</h3>';
