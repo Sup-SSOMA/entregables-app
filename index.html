@@ -138,7 +138,7 @@ function est(h,m){return h>=m?'v':(I.diasParaCierre<0?'r':'a')}
 function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
  var T=[['OPT','OPT'],['VFL','VFL'],['INS','Insp. SSO'],['RAC','RAC']],cnt={v:0,a:0,r:0},rows='';
  T.forEach(function(x){var m=I.metas[x[0]]||0;if(!m)return;var h=I.hechos[x[0]]||0,k=est(h,m);cnt[k]++;var p=Math.max(4,Math.min(100,Math.round(h/m*100))),col={v:'#74BE8E',a:'#EFCB52',r:'#E08B85'}[k],rac=x[0]==='RAC';
-  rows+='<div class="card"'+(rac?'':' onclick="vistaDetalle(\''+x[0]+'\')"')+'><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sp"><strong>'+x[1]+'</strong>'+pil(h+' de '+m,k)+'</div><div class="pb"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'+(rac?'':'<span class="chv">&#8250;</span>')+'</div></div>'});
+  rows+='<div class="card"'+(rac?' onclick="vistaRac()"':' onclick="vistaDetalle(\''+x[0]+'\')"')+'><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sp"><strong>'+x[1]+'</strong>'+pil(h+' de '+m,k)+'</div><div class="pb"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'+('<span class="chv">&#8250;</span>')+'</div></div>'});
  var pk=pend(),pi=npi(),h=tit('KPI e inspecciones',esc(I.persona.corto)+' · '+esc(I.mes)+' · cierra el '+cierreTxt());
  h+='<div class="row" style="flex-wrap:nowrap">'+[['kpi','KPI',pk],['insp','Inspecciones',pi]].map(function(x){return'<button class="tab'+(TAB===x[0]?' on':'')+'" onclick="vistaKpi(\''+x[0]+'\')">'+x[1]+(x[2]?'<span class="bd2">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div>';
  if(TAB==='kpi'){h+='<div class="row" style="flex-wrap:nowrap">'+[['v','KPI cumplidos','#CDEBD6','#14532D'],['a','KPI en curso','#FFF0BF','#6B4E00'],['r','KPI vencidos','#F8D4D1','#8C1D18']].map(function(x){return'<div class="sm" style="background:'+x[2]+';color:'+x[3]+'"><div class="n">'+cnt[x[0]]+'</div><div>'+x[1]+'</div></div>'}).join('')+'</div>'+rows}
@@ -369,6 +369,76 @@ function calPint(ym){
  h+='<div class="sub" style="margin-top:10px">Rojo: menos de 7 días · Amarillo: 1 a 3 semanas · Verde: más de 3 semanas. No incluye boletín SHE, reuniones ni inspecciones.</div>';
  $('app').innerHTML=tit('Calendario','')+h;
  calCarga(pm);calCarga(nm)}
+var RC={tipo:'',pot:'',foto:null,gps:null,gpsM:'',id:'',L:null,sel:null,fotoT:'',fw:0,fh:0};
+var RIES=[[1,'Vehículos livianos y pesados'],[2,'Equipo pesado'],[3,'Control de terreno'],[5,'Materiales peligrosos'],[6,'Aislamiento de energías'],[7,'Guardas de seguridad'],[8,'Trabajos en altura'],[11,'Excavaciones'],[12,'Trabajos eléctricos'],[13,'Trabajos en caliente'],[14,'Otros']];
+var CHM=['Se colocó cinta de peligro','Se señalizó el área','Se realizó orden y limpieza','Se cambió el EPP','Se corrigió la condición','Se retiró el equipo o material','Se dio retroalimentación al personal','Se reparó el equipo o la estructura'];
+var PLZ={B:72,M:48,A:24};
+function z2(n){return('0'+n).slice(-2)}
+function fmtDM(s){var m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s||'');return m?m[3]+'/'+m[2]+' '+m[4]:''}
+function utmDe(lat,lon){var a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),z=Math.floor((lon+180)/6)+1,l0=((z-1)*6-180+3)*Math.PI/180,p=lat*Math.PI/180,l=lon*Math.PI/180,s=Math.sin(p),c=Math.cos(p),tn=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=tn*tn,C=ep*c*c,A=c*(l-l0),
+ M=a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*p-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*p)-(35*e2*e2*e2/3072)*Math.sin(6*p)),
+ E=k0*N*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*ep)*Math.pow(A,5)/120)+500000,
+ Nn=k0*(M+N*tn*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep)*Math.pow(A,6)/720));if(lat<0)Nn+=10000000;
+ return 'UTM '+z+'CDEFGHJKLMNPQRSTUVWX'.charAt(Math.floor((lat+80)/8))+' E '+Math.round(E)+' N '+Math.round(Nn)}
+function racCss(){if($('rcCss'))return;var s=document.createElement('style');s.id='rcCss';s.textContent='.rc textarea{font-family:inherit;font-size:16px;border:1px solid #D8DFE4;border-radius:8px;padding:8px 10px;min-height:76px;width:100%;resize:vertical}.rc .o{background:#fff;color:#241F5C;flex:1;min-width:90px}.rc .o.on{background:#241F5C;color:#fff}.rc .fl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#4A5A66}.rc .gp{font-size:13px;color:#4A5A66}.rc img.pv{max-width:100%;border-radius:8px;border:1px solid #D8DFE4}';document.head.appendChild(s)}
+function racErr(m){return '<div class="err">'+esc(m)+'</div>'}
+function vistaRac(){racCss();hdr();nav('kpi');$('app').innerHTML='<div class="rc">'+tit('RAC',esc(I.persona.corto))+'<div class="card" style="margin-top:10px">Cargando…</div></div>';
+ api('racLista',S.nombre,S.clave).then(function(r){if(!r||r.ok===false){$('app').innerHTML=tit('RAC','')+racErr((r&&r.error)||'Error')+'<div class="row"><button class="sec" onclick="vistaKpi()">← Volver</button></div>';return}RC.L=r;pintarRac()}).catch(function(e){$('app').innerHTML=tit('RAC','')+racErr(red(e)?'Sin señal. Intenta con conexión.':e.message)+'<div class="row"><button class="sec" onclick="vistaKpi()">← Volver</button></div>'})}
+function racItem(x,btn){var ce=x.estado==='Cerrado',est=ce?'<span class="pl" style="background:#DDF0E3;color:#2B6B3E">Cerrado</span>':'<span class="pl" style="background:'+(x.venc?'#F6D8D6':'#FBF0C9')+';color:'+(x.venc?'#8E2C26':'#7A5F00')+'">'+(x.venc?'Vencido':'Pendiente')+'</span>';
+ return '<div class="card"><div class="sp"><strong>'+esc(x.lugar)+'</strong>'+est+'</div><div class="sub">'+esc(x.desc.length>110?x.desc.slice(0,110)+'…':x.desc)+'</div>'+(ce?'':'<div class="sub">Cierra: '+esc(x.resp.split(' ').slice(0,2).join(' '))+' · plazo '+fmtDM(x.plazo)+'</div>')+(btn||'')+'</div>'}
+function pintarRac(){var L=RC.L,h='<div class="rc">'+tit('RAC',esc(I.persona.corto))+'<button class="big" style="margin-top:10px" onclick="racNuevo()">Nuevo RAC</button>';
+ h+='<div class="sub" style="margin-top:12px"><b>Por cerrar (a tu cargo)</b></div>'+(L.porCerrar.length?L.porCerrar.map(function(x){return racItem(x,'<button onclick="racCierre(\''+x.id+'\')">Cerrar RAC</button>')}).join(''):'<div class="sub">No tienes RAC por cerrar.</div>');
+ h+='<div class="sub" style="margin-top:12px"><b>Mis RAC reportados</b></div>'+(L.mios.length?L.mios.map(function(x){return racItem(x,x.estado==='Cerrado'&&x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener" style="font-size:14px">Ver PDF</a>':'')}).join(''):'<div class="sub">Aún no has reportado RAC.</div>');
+ var o=L.todos.filter(function(x){return L.porCerrar.every(function(y){return y.id!==x.id})});
+ if(I.persona.ssoma&&o.length)h+='<div class="sub" style="margin-top:12px"><b>Pendientes del equipo</b></div>'+o.map(function(x){return racItem(x,'<div class="sub">Reportó: '+esc(x.reporto.split(' ').slice(0,2).join(' '))+'</div><button class="sec" onclick="racCierre(\''+x.id+'\')">Cerrar RAC (SSOMA)</button>')}).join('');
+ h+='<div class="row" style="margin-top:12px"><button class="sec" onclick="vistaKpi()">← Volver</button></div></div>';$('app').innerHTML=h}
+function racGpsPint(){var e=$('rGps');if(e)e.innerHTML=esc(RC.gpsM||'')+(RC.gps?'':' <button class="sec" style="min-height:34px;font-size:13px" onclick="racGps()">Reintentar</button>')}
+function racGps(){RC.gps=null;RC.gpsM='Obteniendo ubicación…';racGpsPint();racOk();
+ if(!navigator.geolocation){RC.gpsM='Este celular no tiene GPS.';racGpsPint();return}
+ navigator.geolocation.getCurrentPosition(function(p){RC.gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)};RC.gpsM='Ubicación lista (±'+RC.gps.acc+' m)';racGpsPint();racOk()},function(){RC.gpsM='No se pudo obtener la ubicación. Activa el GPS y da el permiso de ubicación.';racGpsPint()},{enableHighAccuracy:true,timeout:25000,maximumAge:0})}
+function racOk(){var b=$('bEnv');if(b)b.disabled=!(RC.foto&&RC.gps)}
+function racUbic(){var d=new Date(),g=RC.gps;return {t:z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear()+' '+z2(d.getHours())+':'+z2(d.getMinutes()),ll:g.lat.toFixed(6)+', '+g.lng.toFixed(6)+' (±'+g.acc+' m)',utm:utmDe(g.lat,g.lng)}}
+function racFoto(e){var f=e.target.files[0];e.target.value='';if(!f)return;$('rFp').innerHTML='<div class="sub">Procesando foto…</div>';
+ leerImg(f,1280,.75).then(function(r){RC.foto=r.url;RC.fw=r.w;RC.fh=r.h;$('rFp').innerHTML='<img class="pv" src="'+r.url+'">';racGps()}).catch(function(er){$('rFp').innerHTML=racErr(er.message)})}
+function racChips(k,arr,cur){return '<div class="row">'+arr.map(function(x){return '<button class="o'+(cur===x[0]?' on':'')+'" onclick="racSet(\''+k+'\',\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'}
+function racSet(k,v){RC[k]=v;var e=$('c_'+k);if(e)e.innerHTML=racChips(k,k==='tipo'?[['CI','Condición insegura'],['AI','Acto inseguro'],['AP','Acto positivo']]:[['B','Bajo'],['M','Medio'],['A','Alto']],v);var p=$('rPz');if(p&&k==='pot')p.textContent='Plazo de cierre: '+PLZ[v]+' h desde que lo envías.';racDraft()}
+function racDraft(){if(!$('rLug'))return;try{localStorage.setItem('racd_'+S.nombre,JSON.stringify({l:$('rLug').value,d:$('rDes').value,m:$('rMed').value,t:RC.tipo,p:RC.pot,r:$('rRie').value,o:$('rOtr').value,c:$('rCie').value}))}catch(e){}}
+function racNuevo(){racCss();hdr();nav('kpi');var L=RC.L,d=new Date(),hoy=d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate()),hh=z2(d.getHours())+':'+z2(d.getMinutes()),g={};
+ try{g=JSON.parse(localStorage.getItem('racd_'+S.nombre)||'{}')}catch(e){}
+ RC.tipo=g.t||'';RC.pot=g.p||'';RC.foto=null;RC.gps=null;RC.gpsM='La ubicación se toma al sacar la foto.';if(!RC.id)RC.id=uid();
+ var h='<div class="rc">'+tit('Nuevo RAC',esc(I.persona.corto))+'<div class="card"><label class="fl">Lugar de la observación<input id="rLug" type="text" maxlength="80" value="'+esc(g.l||'')+'" oninput="racDraft()"></label>';
+ h+='<div class="row"><label class="fl" style="flex:1">Fecha<input id="rFec" type="date" value="'+hoy+'" max="'+hoy+'"></label><label class="fl" style="flex:1">Hora<input id="rHor" type="time" value="'+hh+'"></label></div>';
+ h+='<div class="fl">Tipo de observación</div><div id="c_tipo">'+racChips('tipo',[['CI','Condición insegura'],['AI','Acto inseguro'],['AP','Acto positivo']],RC.tipo)+'</div>';
+ h+='<div class="fl">Potencial</div><div id="c_pot">'+racChips('pot',[['B','Bajo'],['M','Medio'],['A','Alto']],RC.pot)+'</div><div class="sub" id="rPz">'+(RC.pot?'Plazo de cierre: '+PLZ[RC.pot]+' h desde que lo envías.':'')+'</div>';
+ h+='<label class="fl">Descripción de la observación<textarea id="rDes" maxlength="480" oninput="racDraft()">'+esc(g.d||'')+'</textarea></label>';
+ h+='<label class="fl">Medidas correctivas inmediatas<textarea id="rMed" maxlength="400" oninput="racDraft()">'+esc(g.m||'')+'</textarea></label>';
+ h+='<label class="fl">Riesgo crítico relacionado<select id="rRie" onchange="racDraft();$(\'rOw\').style.display=this.value===\'14\'?\'\':\'none\'"><option value="">Elige…</option>'+RIES.map(function(x){return '<option value="'+x[0]+'"'+(String(g.r)===String(x[0])?' selected':'')+'>'+x[0]+'. '+x[1]+'</option>'}).join('')+'</select></label>';
+ h+='<label class="fl" id="rOw" style="display:'+(g.r==='14'?'':'none')+'">Otro riesgo<input id="rOtr" type="text" maxlength="80" value="'+esc(g.o||'')+'" oninput="racDraft()"></label>';
+ h+='<label class="fl">¿Quién cerrará el RAC?<select id="rCie" onchange="racDraft()"><option value="">Elige…</option>'+L.cierran.map(function(n){return '<option value="'+esc(n)+'"'+(g.c===n?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>';
+ h+='<div class="card"><strong style="font-size:14px">Foto de la observación</strong><button class="sec" onclick="$(\'rFot\').click()">Tomar foto</button><input id="rFot" type="file" accept="image/*" capture="environment" hidden><div id="rFp"></div><div class="gp" id="rGps"></div></div>';
+ h+='<button id="bEnv" class="big" disabled>Enviar RAC</button><div id="msg"></div><div class="row"><button class="sec" onclick="vistaRac()">← Volver</button></div></div>';
+ $('app').innerHTML=h;$('rFot').onchange=racFoto;$('bEnv').onclick=racEnv;racGpsPint()}
+function racEnv(){var v=function(i){return $(i).value.trim()};
+ var d={id:RC.id,fecha:v('rFec'),hora:v('rHor'),lugar:v('rLug'),tipo:RC.tipo,pot:RC.pot,desc:v('rDes'),medidas:v('rMed'),riesgo:v('rRie'),otro:v('rOtr'),cierra:v('rCie')},m='';
+ if(d.lugar.length<3)m='Escribe el lugar.';else if(!d.tipo)m='Elige el tipo de observación.';else if(!d.pot)m='Elige el potencial.';else if(d.desc.length<10)m='Describe la observación (mínimo 10 letras).';else if(d.medidas.length<3)m='Escribe las medidas correctivas inmediatas.';else if(!d.riesgo)m='Elige el riesgo crítico.';else if(d.riesgo==='14'&&!d.otro)m='Escribe a qué otro riesgo se relaciona.';else if(!d.cierra)m='Elige quién cerrará el RAC.';else if(!RC.foto||!RC.gps)m='Falta la foto o la ubicación.';
+ if(m){$('msg').innerHTML=racErr(m);return}
+ d.foto=RC.foto.split(',')[1];d.wh=RC.fw+'x'+RC.fh;d.ubic=racUbic();$('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Enviando…</div>';
+ api('racEnviar',S.nombre,S.clave,d).then(function(r){if(!r||r.ok===false){$('msg').innerHTML=racErr((r&&r.error)||'No se pudo enviar.');$('bEnv').disabled=false;return}
+  try{localStorage.removeItem('racd_'+S.nombre)}catch(e){}RC.id='';RC.foto=null;RC.gps=null;
+  $('app').innerHTML='<div class="rc"><div class="card"><div class="ok">RAC enviado.</div><div class="sub">Lo cerrará '+esc(r.resp)+' antes del '+fmtDM(r.plazo)+'.</div></div><div class="row" style="margin-top:10px"><button onclick="racNuevo()">Otro RAC</button><button class="sec" onclick="vistaRac()">Listo</button></div></div>'}).catch(function(e){$('msg').innerHTML=racErr(red(e)?'Sin señal. Tus datos se conservan: intenta de nuevo con conexión.':e.message);$('bEnv').disabled=false})}
+function racCierre(id){racCss();hdr();nav('kpi');var L=RC.L,x=L.porCerrar.concat(L.todos).filter(function(y){return y.id===id})[0];if(!x){vistaRac();return}
+ RC.sel=x;RC.foto=null;RC.gps=null;RC.gpsM='La ubicación se toma al sacar la foto.';RC.cid=RC.cid||uid();
+ var h='<div class="rc">'+tit('Cerrar RAC',esc(I.persona.corto))+'<div class="card"><strong>'+esc(x.lugar)+'</strong><div class="sub">'+esc(x.desc)+'</div><div class="sub"><b>Medidas inmediatas:</b> '+esc(x.medidas)+'</div><div class="sub">Plazo: '+fmtDM(x.plazo)+(x.venc?' · <b style="color:#8E2C26">vencido (quedará por regularizar)</b>':'')+'</div></div>';
+ h+='<div class="card"><strong style="font-size:14px">Medidas ejecutadas</strong><div class="sub">Toca las que se hicieron. Puedes editar o escribir otra.</div><div class="row">'+CHM.map(function(c,i){return '<button class="o sec" style="flex:none;font-size:13px;min-height:38px" onclick="racChm('+i+')">'+c+'</button>'}).join('')+'</div><textarea id="cMed" maxlength="400"></textarea></div>';
+ h+='<div class="card"><strong style="font-size:14px">Foto del cierre</strong><button class="sec" onclick="$(\'rFot\').click()">Tomar foto</button><input id="rFot" type="file" accept="image/*" capture="environment" hidden><div id="rFp"></div><div class="gp" id="rGps"></div></div>';
+ h+='<button id="bEnv" class="big" disabled>Cerrar RAC</button><div id="msg"></div><div class="row"><button class="sec" onclick="vistaRac()">← Volver</button></div></div>';
+ $('app').innerHTML=h;$('rFot').onchange=racFoto;$('bEnv').onclick=racCerrarEnv;racGpsPint()}
+function racChm(i){var t=$('cMed'),c=CHM[i],v=t.value.trim();if(v.indexOf(c)>=0){v=v.replace(c,'').replace(/\.\s*\./g,'.').replace(/^[.\s]+|\s+$/g,'').replace(/\s+/g,' ')}else v=(v?v.replace(/\.?$/,'. ')+c:c);t.value=v}
+function racCerrarEnv(){var med=$('cMed').value.trim();if(med.length<3){$('msg').innerHTML=racErr('Escribe o elige las medidas ejecutadas.');return}
+ if(!RC.foto||!RC.gps){$('msg').innerHTML=racErr('Falta la foto o la ubicación.');return}
+ $('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Generando el PDF del RAC… puede tardar hasta un minuto.</div>';
+ api('racCerrar',S.nombre,S.clave,{id:RC.sel.id,medidas:med,foto:RC.foto.split(',')[1],ubic:racUbic()}).then(function(r){if(!r||r.ok===false){$('msg').innerHTML=racErr((r&&r.error)||'No se pudo cerrar.');$('bEnv').disabled=false;return}
+  RC.cid='';RC.foto=null;RC.gps=null;$('app').innerHTML='<div class="rc"><div class="card"><div class="ok">RAC cerrado.</div><div class="sub">'+esc(r.archivo||'')+(r.tarde?' · cerrado fuera de plazo':'')+'</div></div><div class="row" style="margin-top:10px"><button onclick="vistaRac()">Listo</button></div></div>'}).catch(function(e){$('msg').innerHTML=racErr(red(e)?'Sin señal. Intenta de nuevo con conexión.':e.message);$('bEnv').disabled=false})}
 function vistaPersonal(){hdr();nav('per');$('app').innerHTML='<div class="card">Cargando…</div>';
  api('personalListar',S.nombre,S.clave).then(function(r){if(!r.ok){$('app').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}L=r.items;
   var h='<div class="row"><button class="sec" onclick="vistaInicio()">← Volver</button></div><div class="card"><h3>Personal</h3>';
