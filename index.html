@@ -141,7 +141,7 @@ function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
   rows+='<div class="card"'+(rac?' onclick="vistaRac()"':' onclick="vistaDetalle(\''+x[0]+'\')"')+'><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sp"><strong>'+x[1]+'</strong>'+pil(h+' de '+m,k)+'</div><div class="pb"><i style="width:'+p+'%;background:'+col+'"></i></div></div>'+('<span class="chv">&#8250;</span>')+'</div></div>'});
  var pk=pend(),pi=npi(),h=tit('KPI e inspecciones',esc(I.persona.corto)+' · '+esc(I.mes)+' · cierra el '+cierreTxt());
  h+='<div class="row" style="flex-wrap:nowrap">'+[['kpi','KPI',pk],['insp','Inspecciones',pi]].map(function(x){return'<button class="tab'+(TAB===x[0]?' on':'')+'" onclick="vistaKpi(\''+x[0]+'\')">'+x[1]+(x[2]?'<span class="bd2">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div>';
- if(TAB==='kpi'){h+='<div class="row" style="flex-wrap:nowrap">'+[['v','KPI cumplidos','#CDEBD6','#14532D'],['a','KPI en curso','#FFF0BF','#6B4E00'],['r','KPI vencidos','#F8D4D1','#8C1D18']].map(function(x){return'<div class="sm" style="background:'+x[2]+';color:'+x[3]+'"><div class="n">'+cnt[x[0]]+'</div><div>'+x[1]+'</div></div>'}).join('')+'</div>'+rows+otrosCards()}
+ if(TAB==='kpi'){h+='<div class="row" style="flex-wrap:nowrap">'+[['v','KPI cumplidos','#CDEBD6','#14532D'],['a','KPI en curso','#FFF0BF','#6B4E00'],['r','KPI vencidos','#F8D4D1','#8C1D18']].map(function(x){return'<div class="sm" style="background:'+x[2]+';color:'+x[3]+'"><div class="n">'+cnt[x[0]]+'</div><div>'+x[1]+'</div></div>'}).join('')+'</div>'+rows}
  else if(!I.insp.length)h+='<div class="card">No tienes inspecciones asignadas este mes.</div>';
  else I.insp.forEach(function(x,i){h+='<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(x.n)+'</strong><div class="sub">'+(x.hecho?'Hecha el '+fd(x.fecha):'Cierra el '+cierreTxt())+'</div><div style="margin-top:6px">'+pil(x.hecho?'Realizada':'Pendiente',x.hecho?'v':'a')+'</div></div>'+(x.hecho?dbtn(x.u,''):'<button class="ib" title="Realizar" onclick="inspOpc('+i+')">'+SVR+'</button>')+'</div></div>'});
  $('app').innerHTML=h}
@@ -153,14 +153,13 @@ function dbtn(u,de){var id=dlId(u);if(!id)return'';var a='\''+id+'\',\''+esc(de|
 function docBaja(id,de,ver){var w=ver?window.open('','_blank'):null;if(w)try{w.document.write('Abriendo…')}catch(e){}
  api('docBajar',S.nombre,S.clave,id,de).then(function(r){if(!r||r.ok===false)throw new Error((r&&r.error)||'Error');var b=atob(r.b64),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/pdf'}));
   if(w){w.location=url}else{var a=document.createElement('a');a.href=url;a.download=r.nombre||'documento';document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(url)},120000)}).catch(function(e){if(w)w.close();alert(red(e)?'Sin señal. Intenta con conexión.':e.message)})}
-function otrosCards(){var h='<div class="card" onclick="vistaOtros()"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong>IPERC y charlas</strong><div class="sub">Cargados este mes por todo el equipo</div></div><span class="chv">&#8250;</span></div></div>';
- h+='<div class="card" onclick="vistaDocsDe()"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong>Documentos del equipo</strong><div class="sub">Ver y descargar los de cualquier persona</div></div><span class="chv">&#8250;</span></div></div>';return h}
+function otrosCards(){return'<div class="card" onclick="vistaOtros()"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong>Charlas e IPERC cargados</strong><div class="sub">Ver y descargar los de este mes</div></div><span class="chv">&#8250;</span></div></div>'}
 function listaDocs(items,de,tipos){var L=items.filter(function(x){return!tipos||tipos.indexOf(x.t)>=0}).sort(function(a,b){return a.t===b.t?(a.f<b.f?-1:1):(a.t<b.t?-1:1)});
  if(!L.length)return'<div class="card">No hay documentos este mes.</div>';
  return L.map(function(x){return'<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+(DOCL[x.t]||esc(x.t))+(x.n?' · '+esc(x.n):'')+'</strong><div class="sub">'+(x.f?fd(x.f):'')+(x.p?' · '+esc(x.p.split(' ').slice(0,2).join(' ')):'')+'</div></div>'+dbtn(x.id,de)+'</div></div>'}).join('')}
 function docErr(e){return '<div class="card">'+esc(red(e)?'Sin señal. Intenta con conexión.':e.message)+'</div><div class="row"><button class="sec" onclick="vistaKpi()">← Volver</button></div>'}
-function vistaOtros(){hdr();nav('kpi');var t=tit('IPERC y charlas',esc(I.persona.corto)+' · '+esc(I.mes));$('app').innerHTML=t+'<div class="card">Cargando…</div>';
- api('docsGenerales',S.nombre,S.clave).then(function(r){if(!r||r.ok===false)throw new Error((r&&r.error)||'Error');$('app').innerHTML=t+listaDocs(r.items,'')+'<div class="row"><button class="sec" onclick="vistaKpi()">← Volver</button></div>'}).catch(function(e){$('app').innerHTML=t+docErr(e)})}
+function vistaOtros(){hdr();nav('doc');var t=tit('Charlas e IPERC',esc(I.persona.corto)+' · '+esc(I.mes));$('app').innerHTML=t+'<div class="card">Cargando…</div>';
+ api('docsGenerales',S.nombre,S.clave).then(function(r){if(!r||r.ok===false)throw new Error((r&&r.error)||'Error');$('app').innerHTML=t+listaDocs(r.items,'')+'<div class="row"><button class="sec" onclick="vistaSubir()">← Volver</button></div>'}).catch(function(e){$('app').innerHTML=t+docErr(e)})}
 function vistaDocsDe(){hdr();nav('kpi');var t=tit('Documentos del equipo',esc(I.mes));$('app').innerHTML=t+'<div class="card">Cargando…</div>';
  api('misDocs',S.nombre,S.clave,'').then(function(r){if(!r||r.ok===false)throw new Error((r&&r.error)||'Error');DD.p=r.personas;
   var o=DD.p.map(function(n){return'<option'+(n===r.persona?' selected':'')+'>'+esc(n)+'</option>'}).join('');
@@ -176,7 +175,7 @@ function pasoTipo(){hdr();nav('doc');var pend=I.insp.filter(function(x){return!x
  h+='<button class="chip" onclick="elegirTipo(\'CHA\',\'doc\')">Charla</button>';
  h+='<button class="chip" onclick="elegirTipo(\'IPE\',\'doc\')">IPERC continuo</button>';
  if(I&&I.persona&&I.persona.ssoma)h+='<button class="chip" onclick="elegirTipo(\'AN5\',\'doc\')">Anexo 5</button>';
- $('app').innerHTML=h+'</div>'}
+ $('app').innerHTML=h+'</div>'+otrosCards()}
 function elegirTipo(t,from,idx){if(!U)U={tipo:'',insp:'',fecha:'',files:[],pdf:null};U.tipo=t;U.from=from||'doc';var hoy=new Date(),z=function(n){return('0'+n).slice(-2)};U.fecha=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());U.files=[];U.pdf=null;
  if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else if(t==='IPE'||t==='AN5')pasoGen();else pasoDoc()}
 function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP[U.tipo],esc(I.persona.corto));
