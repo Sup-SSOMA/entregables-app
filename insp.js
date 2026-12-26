@@ -119,6 +119,7 @@ function fFalta(){var n=0,det=[];
  if(!FIRMAS.ins)det.push('Tu firma');return det}
 function fFinalizar(){var det=fFalta();if(!FIRMAS.ins)det.push('Firma: regístrala en Mi perfil');if(det.length){$('msg').innerHTML='<div class="err">Falta completar:<br>'+det.slice(0,8).map(esc).join('<br>')+(det.length>8?'<br>y '+(det.length-8)+' más':'')+'</div>';return}
  try{localStorage.setItem('firma_'+S.nombre,FIRMAS.ins)}catch(e){}fUlt();
+ if(FSRV[FM.code])return fEnviarDatos();
  $('fGen').disabled=true;$('msg').innerHTML='<div class="aviso">Armando el PDF…</div>';
  fPdf().then(function(r){var b64=r.b64,fec=FS.h.fecha||fHoy();
   var d={id:uid(),tipo:'INP',fecha:fec,insp:U.insp,pdf:b64};$('msg').innerHTML='<div class="aviso">Enviando…</div>';
@@ -128,8 +129,19 @@ function fFinalizar(){var det=fFalta();if(!FIRMAS.ins)det.push('Firma: regístra
    histAdd(d);try{localStorage.removeItem('fb_'+S.nombre+'_'+FM.code)}catch(e){}fListo(x.archivo)
   }).catch(function(e){if(red(e)){return outPut(d).then(function(){try{localStorage.removeItem('fb_'+S.nombre+'_'+FM.code)}catch(e2){}fListo('',true)})}throw e})})
  .catch(function(e){$('msg').innerHTML='<div class="err">'+esc(e.message)+'</div>';$('fGen').disabled=false})}
-function fListo(arch,off){var h='<div class="card">'+(off?'<div class="aviso">Sin señal. El PDF quedó guardado en este celular y se enviará solo cuando vuelva la conexión.</div>':'<div class="ok">Guardado: '+esc(arch)+'</div>')+'</div>';
- h+='<div class="row"><button class="big" style="flex:1" onclick="fCompartir()">Enviar a '+esc(FS.res)+'</button><button class="sec big" style="flex:1" onclick="vistaInicio()">Listo</button></div><div id="msg"></div>';$('app').innerHTML=h}
+/* Formatos cuyo PDF arma el servidor rellenando la plantilla Excel original de Trizcon (la app guarda y envía solo los datos) */
+var FSRV={'TZSC-SHE-IN-0007':1};
+function fEnviarDatos(){var fec=FS.h.fecha||fHoy();
+ var dt={code:FM.code,h:FS.h,sec:FS.sec,nIns:nomCompleto(),cIns:(I&&I.persona&&I.persona.cargo)||'',nSup:FS.res,cSup:'Residente',firmas:{ins:FIRMAS.ins,sup:FIRMAS.sup||''}};
+ var d={id:uid(),tipo:'INP',fecha:fec,insp:U.insp,datos:dt};U.pdfOut=null;
+ $('fGen').disabled=true;$('msg').innerHTML='<div class="aviso">Enviando… el PDF se arma en el servidor con el formato de Trizcon (unos segundos).</div>';
+ return api('subirDocumento',S.nombre,S.clave,d).then(function(x){
+  if(!x.ok){$('msg').innerHTML='<div class="err">'+esc(x.error)+'</div>';$('fGen').disabled=false;return}
+  if(x.pdf){try{var bin=atob(x.pdf),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);U.pdfOut=new Blob([u8],{type:'application/pdf'})}catch(e){}}
+  histAdd(d);try{localStorage.removeItem('fb_'+S.nombre+'_'+FM.code)}catch(e){}fListo(x.archivo)
+ }).catch(function(e){if(red(e)){return outPut(d).then(function(){try{localStorage.removeItem('fb_'+S.nombre+'_'+FM.code)}catch(e2){}fListo('',true)})}$('msg').innerHTML='<div class="err">'+esc(e.message)+'</div>';$('fGen').disabled=false})}
+function fListo(arch,off){var h='<div class="card">'+(off?'<div class="aviso">Sin señal. '+(U.pdfOut===null?'Lo que llenaste quedó guardado en este celular. El PDF se armará y se enviará solo cuando vuelva la conexión.':'El PDF quedó guardado en este celular y se enviará solo cuando vuelva la conexión.')+'</div>':'<div class="ok">Guardado: '+esc(arch)+'</div>')+'</div>';
+ h+='<div class="row">'+(U.pdfOut?'<button class="big" style="flex:1" onclick="fCompartir()">Enviar a '+esc(FS.res)+'</button>':'')+'<button class="sec big" style="flex:1" onclick="vistaInicio()">Listo</button></div><div id="msg"></div>';$('app').innerHTML=h}
 function fCompartir(){var b=U.pdfOut;if(!b)return;var nm=(FM.code+' '+FM.titulo+'.pdf').replace(/[^\w .\-áéíóúñÁÉÍÓÚÑ]/g,'');var f=new File([b],nm,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:FM.titulo}).catch(function(){});
  else{var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;a.click();$('msg').innerHTML='<div class="aviso">Este equipo no permite compartir directo. Se descargó el PDF para que lo envíes.</div>'}}
