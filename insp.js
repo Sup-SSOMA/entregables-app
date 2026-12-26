@@ -13,10 +13,10 @@ function inspOpc(i){var x=I.insp[i],cod=fCodigo(x.n);U={tipo:'INP',insp:x.n,from
  h+='<button class="big sec" onclick="elegirTipo(\'INP\',\'insp\','+i+')">Cargar PDF o tomar foto</button>';
  $('app').innerHTML=h}
 function fClave(){return 'fb_'+(S?S.nombre:'')+'_'+FM.code}
-function fAbrir(cod,nuevo){fCargar().then(function(j){FM=j[cod];var g=null;try{g=JSON.parse(localStorage.getItem('fb_'+(S?S.nombre:'')+'_TZSC-SHE-IN-'+cod)||'null')}catch(e){}
+function fAbrir(cod,nuevo){fCargar().then(function(j){return ultSync(cod).then(function(){FM=j[cod];var g=null;try{g=JSON.parse(localStorage.getItem('fb_'+(S?S.nombre:'')+'_TZSC-SHE-IN-'+cod)||'null')}catch(e){}
  FM=j[cod];
  if(g&&!nuevo&&g.insp===U.insp){FS=g.fs}else{FS=fNuevo()}fAuto(FS.h);
- return firmaSync().then(function(){FIRMAS={ins:fFirmaGuard()||'',sup:''};fPintar()})}).catch(function(e){$('app').innerHTML='<div class="err">No se pudo cargar el formato. '+esc(e.message)+'</div>'})}
+ return firmaSync().then(function(){FIRMAS={ins:fFirmaGuard()||'',sup:''};fPintar()})})}).catch(function(e){$('app').innerHTML='<div class="err">No se pudo cargar el formato. '+esc(e.message)+'</div>'})}
 function fNuevo(){var s={h:{},sec:[],res:RESIDENTES[0]};FM.hdr.forEach(function(c){s.h[c.k]=c.t==='date'?fHoy():(c.t==='time'?fHora():'')});
  fAuto(s.h);
  FM.sec.forEach(function(sc){var o={};
@@ -212,7 +212,13 @@ function fPre(s){try{var cod=FM.code.slice(-4);if(PRE.indexOf(cod)<0)return;var 
  var p=u.w.split('-');s.pre=p[2]+'/'+p[1]+'/'+p[0]}catch(e){}}
 function fUlt(){try{var cod=FM.code.slice(-4);if(PRE.indexOf(cod)<0)return;var u={w:fHoy(),h:{},sec:[]};Object.keys(FS.h).forEach(function(k){if(['fecha','hora','proy','resp','ins','plan'].indexOf(k)<0)u.h[k]=FS.h[k]});
  FM.sec.forEach(function(sc,i){var st=FS.sec[i],a={t:sc.t};if(sc.t==='campos')a.v=fCp(st.v);if(sc.t==='rep')a.b=st.b.map(function(b){return{f:fCp(b.f),r:sc.cols?b.r.map(fCp):null}});if(sc.t==='matriz')a.f=st.f.map(function(f){return{l:fCp(f.l),x:fCp(f.x)}});u.sec.push(a)});
- localStorage.setItem('ult_'+S.nombre+'_'+cod,JSON.stringify(u))}catch(e){}}
+ var js=JSON.stringify(u);localStorage.setItem('ult_'+S.nombre+'_'+cod,js);api('ultGuardar',S.nombre,S.clave,cod,js).catch(function(){})}catch(e){}}
+/* Última inspección ligada al usuario: se baja del servidor (o se sube la local si es más nueva) antes de precargar */
+function ultSync(cod){if(!S||!S.nombre||PRE.indexOf(cod)<0)return Promise.resolve();var k='ult_'+S.nombre+'_'+cod,loc=null;try{loc=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+ return api('ultVer',S.nombre,S.clave,cod).then(function(r){if(!r||r.ok===false)return;var sv=null;if(r.tiene){try{sv=JSON.parse(r.json)}catch(e){}}
+  if(sv&&(!loc||String(sv.w)>String(loc.w))){try{localStorage.setItem(k,r.json)}catch(e){}}
+  else if(loc&&(!sv||String(loc.w)>String(sv.w))){return api('ultGuardar',S.nombre,S.clave,cod,JSON.stringify(loc))}
+ }).catch(function(){})}
 function vistaPerfil(){hdr();nav('');var h=tit('Mi perfil','');
  h+='<style>.pfi{max-height:110px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:8px 0}</style>';
  h+='<div class="card"><strong>Nombre completo</strong><label class="fl">Dos nombres y dos apellidos<input id="pfNc" type="text" value="'+esc(nomCompleto())+'"></label><div class="row"><button class="big" style="flex:1" onclick="pfGuardarNc()">Guardar nombre</button></div><div id="pfM1"></div></div>';
