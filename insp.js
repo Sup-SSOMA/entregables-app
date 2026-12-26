@@ -16,7 +16,7 @@ function fClave(){return 'fb_'+(S?S.nombre:'')+'_'+FM.code}
 function fAbrir(cod,nuevo){fCargar().then(function(j){FM=j[cod];var g=null;try{g=JSON.parse(localStorage.getItem('fb_'+(S?S.nombre:'')+'_TZSC-SHE-IN-'+cod)||'null')}catch(e){}
  FM=j[cod];
  if(g&&!nuevo&&g.insp===U.insp){FS=g.fs}else{FS=fNuevo()}fAuto(FS.h);
- FIRMAS={ins:fFirmaGuard()||'',sup:''};fPintar()}).catch(function(e){$('app').innerHTML='<div class="err">No se pudo cargar el formato. '+esc(e.message)+'</div>'})}
+ return firmaSync().then(function(){FIRMAS={ins:fFirmaGuard()||'',sup:''};fPintar()})}).catch(function(e){$('app').innerHTML='<div class="err">No se pudo cargar el formato. '+esc(e.message)+'</div>'})}
 function fNuevo(){var s={h:{},sec:[],res:RESIDENTES[0]};FM.hdr.forEach(function(c){s.h[c.k]=c.t==='date'?fHoy():(c.t==='time'?fHora():'')});
  fAuto(s.h);
  FM.sec.forEach(function(sc){var o={};
@@ -90,6 +90,13 @@ function fTodoB(si,bi){var sc=FM.sec[si];FS.sec[si].b[bi].r=sc.items.map(functio
 function fMasB(si){FS.sec[si].b.push(fBloque(FM.sec[si]));fGuardar();fRe()}
 function fQuitarB(si,bi){FS.sec[si].b.splice(bi,1);fGuardar();fRe()}
 function fRe(){var y=window.scrollY;fPintar();window.scrollTo(0,y)}
+/* ---------- firma: se guarda en el servidor y se baja al entrar desde cualquier equipo ---------- */
+var FSYNC=null,FSYNC_N='';
+function firmaSync(){if(!S||!S.nombre)return Promise.resolve();if(FSYNC&&FSYNC_N===S.nombre)return FSYNC;FSYNC_N=S.nombre;
+ FSYNC=api('firmaVer',S.nombre,S.clave).then(function(r){var loc=fFirmaGuard();
+  if(r&&r.tiene&&r.img){if(r.img!==loc){try{localStorage.setItem('firma_'+S.nombre,r.img)}catch(e){}}}
+  else if(r&&r.ok!==false&&!r.tiene&&loc){return api('firmaGuardar',S.nombre,S.clave,loc.split(',')[1])}
+ }).catch(function(){FSYNC=null});return FSYNC}
 /* ---------- firma ---------- */
 function fFirmaUI(k,l){if(k!=='ins')return'';var g=fFirmaGuard();return'<div class="fq"><div class="t">'+l+'</div>'+(g?'<img src="'+g+'" style="max-height:80px;border:1px solid #ccd;border-radius:8px;background:#fff;padding:4px;margin:6px 0">':'<div class="err">Aún no registraste tu firma.</div>')+'<div class="row"><button class="sec" onclick="vistaPerfil()">'+(g?'Cambiar en Mi perfil':'Registrar en Mi perfil')+'</button></div></div>'}
 function fCanvas(){['ins','sup'].forEach(function(k){var c=$('cv_'+k);if(!c)return;var w=c.clientWidth||300;c.width=w*2;c.height=300;var x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111';
@@ -199,7 +206,7 @@ function vistaPerfil(){hdr();nav('');var h=tit('Mi perfil','');
  h+='<div class="card"><strong>Nombre completo</strong><label class="fl">Dos nombres y dos apellidos<input id="pfNc" type="text" value="'+esc(nomCompleto())+'"></label><div class="row"><button class="big" style="flex:1" onclick="pfGuardarNc()">Guardar nombre</button></div><div id="pfM1"></div></div>';
  h+='<div class="card"><strong>Firma</strong><div id="pfFi"></div><div class="row"><button class="big" style="flex:1" onclick="$(\'pfFile\').click()">Tomar foto o elegir imagen</button><button class="sec" onclick="pfQuitarFi()">Quitar</button></div><input id="pfFile" type="file" accept="image/*" style="display:none"><div id="pfM2"></div></div>';
  if(I&&I.persona&&I.persona.ssoma)h+='<div class="card"><button class="big" style="width:100%" onclick="vistaPersonal()">Personal</button></div>';
- $('app').innerHTML=h;pfFiPinta();$('pfFile').onchange=pfFiProc}
+ $('app').innerHTML=h;pfFiPinta();firmaSync().then(function(){if($('pfFi'))pfFiPinta()});$('pfFile').onchange=pfFiProc}
 function pfMsg(i,t,e){$('pfM'+i).innerHTML='<div class="'+(e?'err':'ok')+'">'+esc(t)+'</div>'}
 function pfGuardarNc(){var v=($('pfNc').value||'').trim().replace(/\s+/g,' ');if(v.split(' ').length<3){pfMsg(1,'Escribe tus nombres y apellidos completos.',1);return}try{localStorage.setItem('nc_'+S.nombre,v);pfMsg(1,'Guardado.')}catch(e){pfMsg(1,'No se pudo guardar en este celular.',1)}}
 function pfFiPinta(){var g=fFirmaGuard();$('pfFi').innerHTML=g?'<img class="pfi" src="'+g+'">':'<div class="sub">Sin firma registrada. Firma en una hoja blanca con lapicero oscuro y toma la foto.</div>'}
@@ -210,5 +217,5 @@ function pfFiProc(){var f=this.files&&this.files[0];if(!f)return;var rd=new File
  for(i=0;i<a.length;i+=4){l=.3*a[i]+.59*a[i+1]+.11*a[i+2];var al=Math.max(0,Math.min(255,(fondo-25-l)/Math.max(20,fondo-25-tinta)*255));a[i]=a[i+1]=a[i+2]=15;a[i+3]=al;if(al>90){var p=i/4,px=p%w,py=(p-px)/w;if(px<X0)X0=px;if(px>X1)X1=px;if(py<Y0)Y0=py;if(py>Y1)Y1=py}}
  if(X1<=X0||Y1<=Y0){pfMsg(2,'No se vio la firma. Toma la foto con buena luz, sobre hoja blanca.',1);return}
  x.putImageData(d,0,0);var pad=6,cx=Math.max(0,X0-pad),cy=Math.max(0,Y0-pad),cw=Math.min(w-cx,X1-X0+2*pad),ch=Math.min(hh-cy,Y1-Y0+2*pad),o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,cx,cy,cw,ch,0,0,cw,ch);
- try{localStorage.setItem('firma_'+S.nombre,o.toDataURL('image/png'));pfFiPinta();pfMsg(2,'Firma guardada.')}catch(e){pfMsg(2,'No se pudo guardar en este celular.',1)}};im.src=rd.result};rd.readAsDataURL(f)}
-function pfQuitarFi(){try{localStorage.removeItem('firma_'+S.nombre)}catch(e){}pfFiPinta();pfMsg(2,'Firma quitada.')}
+ var du=o.toDataURL('image/png');try{localStorage.setItem('firma_'+S.nombre,du)}catch(e){}pfFiPinta();pfMsg(2,'Guardando…');api('firmaGuardar',S.nombre,S.clave,du.split(',')[1]).then(function(r){if(r&&r.ok===false)throw new Error(r.error||'Error');FSYNC=null;pfMsg(2,'Firma guardada. Aparece en cualquier equipo donde entres con tu usuario.')}).catch(function(e){pfMsg(2,'Quedó en este equipo pero no se subió al servidor ('+e.message+'). Vuelve a intentarlo con señal.',1)})};im.src=rd.result};rd.readAsDataURL(f)}
+function pfQuitarFi(){try{localStorage.removeItem('firma_'+S.nombre)}catch(e){}pfFiPinta();pfMsg(2,'Quitando…');api('firmaQuitar',S.nombre,S.clave).then(function(r){if(r&&r.ok===false)throw new Error(r.error||'Error');FSYNC=null;pfMsg(2,'Firma quitada.')}).catch(function(e){pfMsg(2,'Se quitó de este equipo, pero no del servidor ('+e.message+').',1)})}
