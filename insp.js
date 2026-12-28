@@ -130,7 +130,7 @@ function fFinalizar(){var det=fFalta();if(!FIRMAS.ins)det.push('Firma: regístra
   }).catch(function(e){if(red(e)){return outPut(d).then(function(){try{localStorage.removeItem('fb_'+S.nombre+'_'+FM.code)}catch(e2){}fListo('',true)})}throw e})})
  .catch(function(e){$('msg').innerHTML='<div class="err">'+esc(e.message)+'</div>';$('fGen').disabled=false})}
 /* Formatos cuyo PDF arma el servidor rellenando la plantilla Excel original de Trizcon (la app guarda y envía solo los datos) */
-var FSRV={'TZSC-SHE-IN-0007':1,'TZSC-SHE-IN-0014':1,'TZSC-SHE-IN-0016':1,'TZSC-SHE-IN-0011':1,'TZSC-SHE-IN-0015':1,'TZSC-SHE-IN-0017':1,'TZSC-SHE-IN-0018':1,'TZSC-SHE-IN-0019':1};
+var FSRV={'TZSC-SHE-IN-0007':1,'TZSC-SHE-IN-0014':1,'TZSC-SHE-IN-0016':1,'TZSC-SHE-IN-0011':1,'TZSC-SHE-IN-0015':1,'TZSC-SHE-IN-0017':1,'TZSC-SHE-IN-0018':1,'TZSC-SHE-IN-0019':1,'TZSC-SHE-IN-0002':1,'TZSC-SHE-IN-0003':1,'TZSC-SHE-IN-0004':1,'TZSC-SHE-IN-0005':1,'TZSC-SHE-IN-0008':1,'TZSC-SHE-IN-0010':1,'TZSC-SHE-IN-0012':1,'TZSC-SHE-IN-0013':1};
 function fEnviarDatos(){var fec=FS.h.fecha||fHoy();
  var dt={code:FM.code,h:FS.h,sec:FS.sec,nIns:nomCompleto(),cIns:(I&&I.persona&&I.persona.cargo)||'',nSup:FS.res,cSup:'Residente',firmas:{ins:FIRMAS.ins,sup:FIRMAS.sup||''}};
  var d={id:uid(),tipo:'INP',fecha:fec,insp:U.insp,datos:dt};U.pdfOut=null;
