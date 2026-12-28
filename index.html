@@ -76,7 +76,7 @@ h1{font-size:26px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<script src="insp.js?v=9"></script>
+<script src="insp.js?v=10"></script>
 <script>
 var $=function(i){return document.getElementById(i)},API=window.CFG.API,S=null,I=null,U=null,L=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -129,10 +129,10 @@ function fd(s){var p=String(s).split('-');return p.length===3?p[2]+'/'+p[1]:s}
 function tile(ic,t,onc,bd,dis,sub){return'<button class="tile"'+(dis?' disabled aria-disabled="true"':' onclick="'+onc+'"')+'>'+(bd?'<span class="bd">'+bd+'</span>':'')+'<span class="ic">'+ico(IC[ic])+'</span><span class="tt">'+t+(sub?'<small>'+sub+'</small>':'')+'</span></button>'}
 function pintarInicio(off){hdr();nav('inicio');var ss=I.persona.ssoma,h=tit('Inicio',esc(I.persona.corto)+' · cierra el '+cierreTxt());
  if(off)h+='<div class="aviso">Sin conexión: se muestra tu último resumen guardado.</div>';
- h+='<div id="nOut"></div>'+tile('kpi','KPI e inspecciones','vistaKpi()',pend()+npi())+tile('doc','Cargar documentos','vistaSubir()',0);
+ h+='<div id="nOut"></div><div id="tFir" style="display:contents"></div>'+tile('kpi','KPI e inspecciones','vistaKpi()',pend()+npi())+tile('doc','Cargar documentos','vistaSubir()',0);
  if(ss){h+=tile('cam','Evidencias fotográficas','vistaEvid()',0)+'<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>'+'<div id="tCal" style="display:contents">'+tile('cal','Calendario','vistaCal()',0)+'</div>'+tile('rep','Reportes y programación','vistaReportes()',0)+tile('ane','Actualizar Anexo 5','vistaAnexo()',0)}
  else h+='<div id="tEnv" style="display:contents">'+tile('env','Envíos','',0,1)+'</div>';
- $('app').innerHTML=h;contarOut();if(ss)calBadge()}
+ $('app').innerHTML=h;contarOut();if(ss)calBadge();if(typeof pendCargar==='function')pendCargar()}
 function pil(t,k){var c={v:['#CDEBD6','#14532D'],a:['#FFF0BF','#6B4E00'],r:['#F8D4D1','#8C1D18']}[k];return'<span class="pl" style="background:'+c[0]+';color:'+c[1]+'">'+t+'</span>'}
 function est(h,m){return h>=m?'v':(I.diasParaCierre<0?'r':'a')}
 function vistaKpi(t){if(t)TAB=t;if(!I){vistaInicio();return}hdr();nav('kpi');
