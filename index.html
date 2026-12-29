@@ -177,9 +177,10 @@ function pasoTipo(){hdr();nav('doc');var pend=I.insp.filter(function(x){return!x
  h+='<button class="chip" onclick="elegirTipo(\'CHA\',\'doc\')">Charla</button>';
  h+='<button class="chip" onclick="elegirTipo(\'IPE\',\'doc\')">IPERC continuo</button>';
  if(I&&I.persona&&I.persona.ssoma)h+='<button class="chip" onclick="elegirTipo(\'AN5\',\'doc\')">Anexo 5</button>';
+ if(I&&I.persona&&I.persona.ssoma)h+='<button class="chip" onclick="elegirTipo(\'CAP\',\'doc\')">Capacitación</button>';
  $('app').innerHTML=h+'</div>'+otrosCards()}
 function elegirTipo(t,from,idx){if(!U)U={tipo:'',insp:'',fecha:'',files:[],pdf:null};U.tipo=t;U.from=from||'doc';var hoy=new Date(),z=function(n){return('0'+n).slice(-2)};U.fecha=hoy.getFullYear()+'-'+z(hoy.getMonth()+1)+'-'+z(hoy.getDate());U.files=[];U.pdf=null;
- if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else if(t==='IPE'||t==='AN5')pasoGen();else pasoDoc()}
+ if(t==='INP'){var p=I.insp.filter(function(x){return!x.hecho});U.insp=(idx!=null&&I.insp[idx]&&!I.insp[idx].hecho)?I.insp[idx].n:p[0].n}if(t==='CHA')pasoCha();else if(t==='IPE'||t==='AN5')pasoGen();else if(t==='CAP')pasoCap();else pasoDoc()}
 function pasoDoc(){hdr();nav(U.from==='doc'?'doc':'kpi');var h=tit('Cargar '+TIP[U.tipo],esc(I.persona.corto));
  if(U.tipo==='INP')h+='<div class="card"><strong style="font-size:14px">¿Cuál inspección?</strong><select id="insp">'+I.insp.filter(function(x){return!x.hecho}).map(function(x){return'<option'+(x.n===U.insp?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+'</select></div>';
  h+='<label class="fl">Fecha en que se hizo<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
@@ -218,6 +219,48 @@ function chaCargar(){var fec=$('fec').value,tem=$('tem').value.trim();
    if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';$('bEnv').disabled=false;return}
    U.cid=null;U.pdf=null;U.files=[];U.tema='';$('app').innerHTML='<div class="card"><div class="ok">Charla cargada: '+esc(r.archivo)+'</div></div><div class="row"><button onclick="vistaInicio()">Listo</button></div>'})
  }).catch(function(e){$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>';$('bEnv').disabled=false})}
+function capErr(e){var b=$('bEnv');if(b)b.disabled=!(U.pdf||U.files.length);$('msg').innerHTML='<div class="err">'+(red(e)?'Sin señal. Intenta de nuevo con conexión.':esc(e.message))+'</div>'}
+function capDatos(){var f=($('fec').value||U.fecha).split('-');return api('capDatos',S.nombre,S.clave,Number(f[0]),Number(f[1])-1).then(function(r){if(!r||r.ok===false)throw new Error((r&&r.error)||'No se pudo leer el estatus.');U.cap=r;capPintar()})}
+function capPintar(){var r=U.cap,t='';r.temas.forEach(function(x){t+='<option value="'+esc(x)+'">'+esc(x)+'</option>'});t+='<option value="__o">Otro tema</option>';
+ var ts=$('tsel');ts.innerHTML=t;if(U.capTema)ts.value=U.capTema;if(ts.selectedIndex<0)ts.selectedIndex=0;$('tlib').style.display=ts.value==='__o'?'':'none';
+ var h='';r.personas.forEach(function(p){h+='<label class="ph" style="gap:8px"><input type="checkbox" style="width:auto;flex:none" onchange="U.capSel['+p.n+']=this.checked"'+(U.capSel[p.n]?' checked':'')+'><span>'+p.n+' · '+esc(p.nombre)+'</span></label>'});
+ $('asis').className='';$('asis').innerHTML=h}
+function pasoCap(){U.capSel={};U.capTema='';U.cap=null;hdr();nav('doc');var h=tit('Cargar capacitación',esc(I.persona.corto));
+ h+='<div class="card"><strong style="font-size:14px">Registro de capacitación (escaneo)</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
+ h+='<label class="fl">Fecha de la capacitación<input id="fec" type="date" value="'+U.fecha+'" max="'+U.fecha+'"></label>';
+ h+='<label class="fl">Tema<select id="tsel"></select></label><label class="fl" id="tlib" style="display:none">Otro tema<input id="tem" type="text" maxlength="100"></label>';
+ h+='<div class="card"><strong style="font-size:14px">Asistentes</strong><div id="asis" class="sub">Cargando personal…</div></div>';
+ h+='<div class="sub">Se guardará en 7.2.2 Registros de capacitación › año › mes.</div>';
+ h+='<input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="fil" type="file" accept="image/*,application/pdf" multiple hidden><button id="bEnv" class="big" disabled>Cargar capacitación</button><div id="msg"></div>';
+ $('app').innerHTML=h;
+ $('cam').onchange=function(e){U.pdf=null;[].forEach.call(e.target.files,function(f){U.files.push(f)});e.target.value='';lista();capLeerU()};
+ $('fil').onchange=function(e){var fs=[].slice.call(e.target.files),p=fs.filter(function(f){return /pdf/i.test(f.type)||/\.pdf$/i.test(f.name)})[0];if(p){U.pdf=p;U.files=[]}else{U.pdf=null;fs.forEach(function(f){U.files.push(f)})}e.target.value='';lista();capLeerU()};
+ $('fec').onchange=function(){U.capTema=$('tsel').value;capDatos().catch(capErr)};
+ $('tsel').onchange=function(){U.capTema=$('tsel').value;$('tlib').style.display=$('tsel').value==='__o'?'':'none'};
+ $('bEnv').onclick=capCargar;lista();capDatos().catch(capErr)}
+function capLeerU(){if(!(U.pdf||U.files.length))return;var tk=(U.leyendo=(U.leyendo||0)+1);$('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Leyendo el escaneo…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){return api('capLeer',S.nombre,S.clave,b64)}).then(function(r){if(tk!==U.leyendo)return;
+  if(!r||r.ok===false){$('bEnv').disabled=false;$('msg').innerHTML='<div class="err">No se pudo leer el escaneo. Elige la fecha, el tema y los asistentes.</div>';return}
+  var ok=[];if(r.fecha&&r.fecha<=U.fecha){$('fec').value=r.fecha;ok.push(r.fecha.split('-').reverse().join('/'))}
+  U.capTema=r.sug||'';U.capSel={};(r.n||[]).forEach(function(n){U.capSel[n]=true});
+  return capDatos().then(function(){$('bEnv').disabled=false;if(r.sug)ok.push(r.sug);ok.push((r.n||[]).length+' asistentes');
+   var sa=(r.sinAnexo&&r.sinAnexo.length)?'<div class="sub">DNI leídos que no están en el Anexo 5: '+esc(r.sinAnexo.join(', '))+'.</div>':'';
+   $('msg').innerHTML='<div class="aviso">Leí: '+esc(ok.join(' · '))+'. Revísalo.</div>'+sa})
+ }).catch(function(e){if(tk!==U.leyendo)return;capErr(e)})}
+function capCargar(){var fec=$('fec').value,tv=$('tsel').value,tem=tv==='__o'?$('tem').value.trim():tv,n=[];
+ Object.keys(U.capSel).forEach(function(k){if(U.capSel[k])n.push(Number(k))});
+ if(!fec){$('msg').innerHTML='<div class="err">Elige la fecha.</div>';return}
+ if(!tem){$('msg').innerHTML='<div class="err">Elige o escribe el tema.</div>';return}
+ if(tv!=='__o'&&!n.length){$('msg').innerHTML='<div class="err">Marca los asistentes.</div>';return}
+ $('bEnv').disabled=true;$('msg').innerHTML='<div class="aviso">Cargando el registro…</div>';
+ var p=U.pdf?aB64(U.pdf):armarPdf(U.files);
+ p.then(function(b64){if(!U.cid)U.cid=uid();
+  return api('capSubir',S.nombre,S.clave,{id:U.cid,fecha:fec,tema:tem,n:n,pdf:b64}).then(function(r){
+   if(!r||r.ok===false){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'No se pudo cargar.')+'</div>';$('bEnv').disabled=false;return}
+   U.cid=null;U.pdf=null;U.files=[];
+   $('app').innerHTML='<div class="card"><div class="ok">Capacitación cargada: '+esc(r.archivo)+'</div><div class="sub">'+(r.enEstatus?r.marcados+' asistentes sumados al estatus.':'El tema no está en el estatus: solo se guardó el PDF.')+'</div></div><div class="row"><button onclick="elegirTipo(\'CAP\',\'doc\')">Cargar otra</button><button class="sec" onclick="vistaInicio()">Listo</button></div>'})
+ }).catch(capErr)}
 var GEN={IPE:{t:'Cargar IPERC continuo',l:'ipercLeer',s:'ipercSubir',c:'Tarea',b:'Cargar IPERC',d:'IPERC (escaneo)',n:'La app lee la fecha y la tarea del escaneo. Revísalas antes de cargar. Se guarda en 3.2.3 IPERC Continuo, por año, mes y día.',m:'IPERC cargado: '},AN5:{t:'Cargar Anexo 5',s:'anexoSubir',c:'',b:'Cargar Anexo 5',d:'Registro de Anexo 5 (escaneo)',n:'Solo se guarda el PDF en su carpeta. No actualiza el estatus.',m:'Anexo 5 cargado: '}};
 function pasoGen(){var G=GEN[U.tipo];hdr();nav('doc');var h=tit(G.t,esc(I.persona.corto));
  h+='<div class="card"><strong style="font-size:14px">'+G.d+'</strong><button class="sec" onclick="$(\'cam\').click()">Escanear hoja</button><button class="sec" onclick="$(\'fil\').click()">Elegir archivo o PDF</button><div id="lst"></div></div>';
